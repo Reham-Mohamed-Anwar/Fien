@@ -7,26 +7,28 @@ class PostsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final postAsync = ref.watch(postsProvider);
+    final postsAsync = ref.watch(postsProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('F!en Posts'),
       ),
-      body: postAsync.when(
+      body: postsAsync.when(
+        // Loading State
         loading: () {
           return const Center(
             child: CircularProgressIndicator(),
           );
         },
 
+        // Error State
         error: (error, stackTrace) {
           return Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const Text('Something went wrong!'),
-                Text(error.toString()),
+                const SizedBox(height: 10),
                 ElevatedButton(
                   onPressed: () {
                     ref.invalidate(postsProvider);
@@ -38,23 +40,30 @@ class PostsScreen extends ConsumerWidget {
           );
         },
 
-        data: (post) {
-          return Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  post['title'],
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
+        // Data State + Empty State
+        data: (posts) {
+          if (posts.isEmpty) {
+            return const Center(
+              child: Text(
+                'No posts found!',
+                style: TextStyle(fontSize: 18),
+              ),
+            );
+          }
+
+          return ListView.builder(
+            itemCount: posts.length,
+            itemBuilder: (context, index) {
+              final post = posts[index];
+
+              return Card(
+                margin: const EdgeInsets.all(10),
+                child: ListTile(
+                  title: Text(post['title']),
+                  subtitle: Text(post['body']),
                 ),
-                const SizedBox(height: 12),
-                Text(post['body']),
-              ],
-            ),
+              );
+            },
           );
         },
       ),

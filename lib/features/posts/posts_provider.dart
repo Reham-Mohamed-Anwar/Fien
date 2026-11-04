@@ -11,8 +11,11 @@ final apiClientProvider = Provider<ApiClient>((ref) {
   return api;
 });
 
-final postsProvider = FutureProvider<Map<String, dynamic>>((ref) async {
+final postsProvider =
+    FutureProvider<List<dynamic>>((ref) async {
   final api = ref.watch(apiClientProvider);
 
-  return await api.get('/posts/1');
+  final response = await api.get('/posts');
+
+return response['posts'] as List<dynamic>;
 });
