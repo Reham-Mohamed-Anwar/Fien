@@ -43,3 +43,11 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Spring Boot / Maven
+**/target/
+**/effective-pom.xml
+
+# Local configuration and secrets
+**/application-local.properties
+**/.env
