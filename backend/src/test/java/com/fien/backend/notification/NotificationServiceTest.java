@@ -1,15 +1,29 @@
+
 package com.fien.backend.notification;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
+
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class NotificationServiceTest {
 
-    private final NotificationService service = new NotificationService();
+    private NotificationRepository notificationRepository;
+    private NotificationService service;
+
+    @BeforeEach
+    void setUp() {
+        notificationRepository = mock(NotificationRepository.class);
+
+        when(notificationRepository.save(any(Notification.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        service = new NotificationService(notificationRepository);
+    }
 
     @Test
     void shouldCreateNotificationSuccessfully() {
@@ -26,6 +40,8 @@ class NotificationServiceTest {
         assertEquals(NotificationType.CHAT_MESSAGE, notification.getType());
         assertFalse(notification.isRead());
         assertNotNull(notification.getCreatedAt());
+
+        verify(notificationRepository).save(notification);
     }
 
     @Test
@@ -58,21 +74,41 @@ class NotificationServiceTest {
                 () -> service.createNotification(
                         10L, "Title", "Message", null));
     }
-@Test
-void shouldMarkNotificationAsRead() {
 
-    Notification notification = new Notification();
-    notification.setRead(false);
+    @Test
+    void shouldMarkNotificationAsRead() {
+        Notification notification = new Notification();
+        notification.setId(1L);
+        notification.setRead(false);
 
-    service.markAsRead(notification);
+        when(notificationRepository.findById(1L))
+                .thenReturn(Optional.of(notification));
 
-    assertTrue(notification.isRead());
-}
+        Notification result = service.markAsRead(1L);
 
-@Test
-void shouldRejectNullNotificationWhenMarkingAsRead() {
+        assertTrue(result.isRead());
+        verify(notificationRepository).findById(1L);
+        verify(notificationRepository).save(notification);
+    }
 
-    assertThrows(IllegalArgumentException.class,
-            () -> service.markAsRead(null));
-}
+    @Test
+    void shouldRejectNullNotificationIdWhenMarkingAsRead() {
+        assertThrows(IllegalArgumentException.class,
+                () -> service.markAsRead(null));
+
+        verify(notificationRepository, never()).findById(any());
+        verify(notificationRepository, never()).save(any(Notification.class));
+    }
+
+    @Test
+    void shouldRejectNotificationThatDoesNotExist() {
+        when(notificationRepository.findById(99L))
+                .thenReturn(Optional.empty());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.markAsRead(99L));
+
+        verify(notificationRepository).findById(99L);
+        verify(notificationRepository, never()).save(any(Notification.class));
+    }
 }

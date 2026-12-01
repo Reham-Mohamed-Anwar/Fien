@@ -1,15 +1,35 @@
+
 package com.fien.backend.notification;
 
+import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+@Entity
+@Table(name = "notifications")
 public class Notification {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "notificationid")
     private Long id;
+
+    @Column(name = "userid")
     private Long recipientUserId;
+
+    @Transient
     private String title;
+
+    @Column(name = "content")
     private String message;
+
+    @Convert(converter = NotificationTypeConverter.class)
+    @Column(name = "type")
     private NotificationType type;
+
+    @Column(name = "is_read")
     private boolean read;
+
+    @Column(name = "created_at")
     private LocalDateTime createdAt;
 
     public Notification() {}
@@ -47,12 +67,13 @@ public class Notification {
     }
 
     public NotificationType getType() {
-    return type;
-}
+        return type;
+    }
 
-public void setType(NotificationType type) {
-    this.type = type;
-}
+    public void setType(NotificationType type) {
+        this.type = type;
+    }
+
     public boolean isRead() {
         return read;
     }
@@ -69,7 +90,7 @@ public void setType(NotificationType type) {
         this.createdAt = createdAt;
     }
 
-public void markAsRead() {
-    this.read = true;
-}
+    public void markAsRead() {
+        this.read = true;
+    }
 }
