@@ -1,13 +1,7 @@
 package com.fien.backend.notification;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -28,8 +22,7 @@ public class NotificationController {
 
         return notificationService.createNotification(
                 request.getRecipientUserId(),
-                request.getTitle(),
-                request.getMessage(),
+                request.getContent(),
                 request.getType()
         );
     }
@@ -38,18 +31,37 @@ public class NotificationController {
     public List<Notification> getUserNotifications(
             @PathVariable Long userId) {
 
-        return notificationService.getUserNotifications(userId);
+        try {
+            return notificationService.getUserNotifications(userId);
+
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    e.getMessage()
+            );
+        }
     }
 
     @PatchMapping("/{notificationId}/read")
     public Notification markAsRead(
-            @PathVariable Long notificationId) {
+            @PathVariable Long notificationId,
+            @RequestParam Long userId) {
 
         try {
-            return notificationService.markAsRead(notificationId);
+            return notificationService.markAsRead(
+                    notificationId,
+                    userId
+            );
+
         } catch (IllegalArgumentException e) {
             throw new ResponseStatusException(
                     HttpStatus.NOT_FOUND,
+                    e.getMessage()
+            );
+
+        } catch (IllegalStateException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
                     e.getMessage()
             );
         }

@@ -1,18 +1,43 @@
-
 package com.fien.backend.chat;
 
+import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+@Entity
+@Table(name = "messages")
 public class Message {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "messageid")
     private Long id;
+
+    @Column(name = "conversationid", nullable = false)
     private Long conversationId;
+
+    @Column(name = "senderid", nullable = false)
     private Long senderId;
+
+    @Column(name = "content", nullable = false)
     private String content;
+
+    @Column(name = "created_at", nullable = false)
     private LocalDateTime sentAt;
-    private boolean read;
+
+    @Column(name = "edited_at")
+    private LocalDateTime editedAt;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 
     public Message() {
+    }
+
+    @PrePersist
+    protected void onCreate() {
+        if (sentAt == null) {
+            sentAt = LocalDateTime.now();
+        }
     }
 
     public Long getId() {
@@ -55,11 +80,19 @@ public class Message {
         this.sentAt = sentAt;
     }
 
-    public boolean isRead() {
-        return read;
+    public LocalDateTime getEditedAt() {
+        return editedAt;
     }
 
-    public void setRead(boolean read) {
-        this.read = read;
+    public void setEditedAt(LocalDateTime editedAt) {
+        this.editedAt = editedAt;
+    }
+
+    public LocalDateTime getDeletedAt() {
+        return deletedAt;
+    }
+
+    public void setDeletedAt(LocalDateTime deletedAt) {
+        this.deletedAt = deletedAt;
     }
 }

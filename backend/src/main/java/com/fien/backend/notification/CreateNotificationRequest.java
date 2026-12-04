@@ -3,8 +3,7 @@ package com.fien.backend.notification;
 public class CreateNotificationRequest {
 
     private Long recipientUserId;
-    private String title;
-    private String message;
+    private String content;
     private NotificationType type;
 
     public CreateNotificationRequest() {}
@@ -17,20 +16,12 @@ public class CreateNotificationRequest {
         this.recipientUserId = recipientUserId;
     }
 
-    public String getTitle() {
-        return title;
+    public String getContent() {
+        return content;
     }
 
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
+    public void setContent(String content) {
+        this.content = content;
     }
 
     public NotificationType getType() {

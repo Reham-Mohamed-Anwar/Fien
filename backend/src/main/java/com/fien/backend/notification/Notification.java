@@ -1,4 +1,3 @@
-
 package com.fien.backend.notification;
 
 import jakarta.persistence.*;
@@ -16,15 +15,15 @@ public class Notification {
     @Column(name = "userid")
     private Long recipientUserId;
 
-    @Transient
-    private String title;
-
-    @Column(name = "content")
-    private String message;
+    @Column(name = "postid")
+    private Long postId;
 
     @Convert(converter = NotificationTypeConverter.class)
     @Column(name = "type")
     private NotificationType type;
+
+    @Column(name = "content")
+    private String content;
 
     @Column(name = "is_read")
     private boolean read;
@@ -50,20 +49,12 @@ public class Notification {
         this.recipientUserId = recipientUserId;
     }
 
-    public String getTitle() {
-        return title;
+    public Long getPostId() {
+        return postId;
     }
 
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
+    public void setPostId(Long postId) {
+        this.postId = postId;
     }
 
     public NotificationType getType() {
@@ -72,6 +63,14 @@ public class Notification {
 
     public void setType(NotificationType type) {
         this.type = type;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public void setContent(String content) {
+        this.content = content;
     }
 
     public boolean isRead() {

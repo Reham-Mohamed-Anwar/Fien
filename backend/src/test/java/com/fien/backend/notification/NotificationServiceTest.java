@@ -1,4 +1,3 @@
-
 package com.fien.backend.notification;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -27,18 +26,16 @@ class NotificationServiceTest {
 
     @Test
     void shouldCreateNotificationSuccessfully() {
+
         Notification notification = service.createNotification(
                 10L,
-                "New Message",
                 "You received a new message",
-                NotificationType.CHAT_MESSAGE
+                NotificationType.NEW_MESSAGE
         );
 
         assertEquals(10L, notification.getRecipientUserId());
-        assertEquals("New Message", notification.getTitle());
-        assertEquals("You received a new message", notification.getMessage());
-        assertEquals(NotificationType.CHAT_MESSAGE, notification.getType());
-        assertFalse(notification.isRead());
+        assertEquals("You received a new message", notification.getContent());
+assertEquals(NotificationType.NEW_MESSAGE, notification.getType());        assertFalse(notification.isRead());
         assertNotNull(notification.getCreatedAt());
 
         verify(notificationRepository).save(notification);
@@ -46,55 +43,73 @@ class NotificationServiceTest {
 
     @Test
     void shouldRejectNullRecipient() {
+
         assertThrows(IllegalArgumentException.class,
                 () -> service.createNotification(
-                        null, "Title", "Message",
-                        NotificationType.SYSTEM));
+                        null,
+                        "New notification",
+                        NotificationType.GENERAL
+                ));
+
+        verify(notificationRepository, never()).save(any(Notification.class));
     }
 
     @Test
-    void shouldRejectEmptyTitle() {
-        assertThrows(IllegalArgumentException.class,
-                () -> service.createNotification(
-                        10L, " ", "Message",
-                        NotificationType.SYSTEM));
-    }
+    void shouldRejectEmptyContent() {
 
-    @Test
-    void shouldRejectEmptyMessage() {
         assertThrows(IllegalArgumentException.class,
                 () -> service.createNotification(
-                        10L, "Title", " ",
-                        NotificationType.SYSTEM));
+                        10L,
+                        " ",
+                        NotificationType.GENERAL
+                ));
     }
 
     @Test
     void shouldRejectNullType() {
+
         assertThrows(IllegalArgumentException.class,
                 () -> service.createNotification(
-                        10L, "Title", "Message", null));
+                        10L,
+                        "New notification",
+                        null
+                ));
     }
 
     @Test
     void shouldMarkNotificationAsRead() {
+
         Notification notification = new Notification();
         notification.setId(1L);
+        notification.setRecipientUserId(10L);
         notification.setRead(false);
 
         when(notificationRepository.findById(1L))
                 .thenReturn(Optional.of(notification));
 
-        Notification result = service.markAsRead(1L);
+        Notification result = service.markAsRead(1L, 10L);
 
         assertTrue(result.isRead());
+
         verify(notificationRepository).findById(1L);
         verify(notificationRepository).save(notification);
     }
 
     @Test
     void shouldRejectNullNotificationIdWhenMarkingAsRead() {
+
         assertThrows(IllegalArgumentException.class,
-                () -> service.markAsRead(null));
+                () -> service.markAsRead(null, 10L));
+
+        verify(notificationRepository, never()).findById(any());
+        verify(notificationRepository, never()).save(any(Notification.class));
+    }
+
+    @Test
+    void shouldRejectNullRecipientWhenMarkingAsRead() {
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.markAsRead(1L, null));
 
         verify(notificationRepository, never()).findById(any());
         verify(notificationRepository, never()).save(any(Notification.class));
@@ -102,13 +117,34 @@ class NotificationServiceTest {
 
     @Test
     void shouldRejectNotificationThatDoesNotExist() {
+
         when(notificationRepository.findById(99L))
                 .thenReturn(Optional.empty());
 
         assertThrows(IllegalArgumentException.class,
-                () -> service.markAsRead(99L));
+                () -> service.markAsRead(99L, 10L));
 
         verify(notificationRepository).findById(99L);
+        verify(notificationRepository, never()).save(any(Notification.class));
+    }
+
+    @Test
+    void shouldRejectUserWhoDoesNotOwnNotification() {
+
+        Notification notification = new Notification();
+        notification.setId(1L);
+        notification.setRecipientUserId(20L);
+        notification.setRead(false);
+
+        when(notificationRepository.findById(1L))
+                .thenReturn(Optional.of(notification));
+
+        assertThrows(IllegalStateException.class,
+                () -> service.markAsRead(1L, 10L));
+
+        assertFalse(notification.isRead());
+
+        verify(notificationRepository).findById(1L);
         verify(notificationRepository, never()).save(any(Notification.class));
     }
 }
