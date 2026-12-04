@@ -1,3 +1,4 @@
+
 package com.fien.backend.matching;
 
 import java.time.LocalDateTime;
@@ -11,9 +12,18 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "aimatches")
+@Table(
+    name = "aimatches",
+    uniqueConstraints = {
+        @UniqueConstraint(
+            name = "uq_lost_found_match",
+            columnNames = {"lost_postid", "found_postid"}
+        )
+    }
+)
 public class AIMatch {
 
     @Id
