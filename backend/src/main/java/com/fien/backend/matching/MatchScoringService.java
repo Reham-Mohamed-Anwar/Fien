@@ -1,3 +1,4 @@
+
 package com.fien.backend.matching;
 
 import org.springframework.stereotype.Service;
@@ -7,9 +8,12 @@ public class MatchScoringService {
 
     public MatchStrength calculateStrength(double confidenceScore) {
 
-        if (confidenceScore < 0 || confidenceScore > 100) {
+        if (!Double.isFinite(confidenceScore)
+                || confidenceScore < 0
+                || confidenceScore > 100) {
+
             throw new IllegalArgumentException(
-                "Confidence score must be between 0 and 100"
+                    "Confidence score must be between 0 and 100"
             );
         }
 

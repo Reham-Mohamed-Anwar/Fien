@@ -2,15 +2,26 @@
 package com.fien.backend.matching;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.time.LocalDate;
+import java.util.Optional;
 
 @Service
 public class MatchingService {
 
     private final MatchingAlgorithm matchingAlgorithm;
+    private final AIMatchRepository aiMatchRepository;
+    private final MatchScoringService matchScoringService;
 
-    public MatchingService(MatchingAlgorithm matchingAlgorithm) {
+    public MatchingService(
+            MatchingAlgorithm matchingAlgorithm,
+            AIMatchRepository aiMatchRepository,
+            MatchScoringService matchScoringService) {
+
         this.matchingAlgorithm = matchingAlgorithm;
+        this.aiMatchRepository = aiMatchRepository;
+        this.matchScoringService = matchScoringService;
     }
 
     public double calculateMatchScore(
@@ -40,19 +51,54 @@ public class MatchingService {
     }
 
     public MatchStrength determineStrength(double score) {
+        return matchScoringService.calculateStrength(score);
+    }
 
-        if (!Double.isFinite(score) || score < 0 || score > 100) {
+    @Transactional
+    public Optional<AIMatch> saveMatchIfQualified(
+            Long lostPostId,
+            Long foundPostId,
+            double score) {
+
+        if (lostPostId == null || foundPostId == null) {
             throw new IllegalArgumentException(
-                    "Score must be between 0 and 100"
+                    "Post IDs cannot be null"
             );
         }
 
-        if (score >= 80) {
-            return MatchStrength.STRONG;
-        } else if (score >= 50) {
-            return MatchStrength.POSSIBLE;
-        } else {
-            return MatchStrength.WEAK;
+        if (lostPostId.equals(foundPostId)) {
+            throw new IllegalArgumentException(
+                    "Lost post and found post must be different"
+            );
         }
+
+        MatchStrength strength = determineStrength(score);
+
+        // Ignore weak matches.
+        if (strength == MatchStrength.WEAK) {
+            return Optional.empty();
+        }
+
+        // Check for an existing match.
+        Optional<AIMatch> existingMatch =
+                aiMatchRepository.findByLostPostIdAndFoundPostId(
+                        lostPostId,
+                        foundPostId
+                );
+
+        if (existingMatch.isPresent()) {
+            return existingMatch;
+        }
+
+        // Create a new match.
+        AIMatch match = new AIMatch();
+
+        match.setLostPostId(lostPostId);
+        match.setFoundPostId(foundPostId);
+        match.setConfidenceScore(score);
+        match.setStrength(strength);
+        match.setStatus(MatchStatus.PENDING);
+
+        return Optional.of(aiMatchRepository.save(match));
     }
 }
