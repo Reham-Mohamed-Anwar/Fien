@@ -329,7 +329,7 @@ class MessageServiceTest {
                 .thenReturn(Optional.of(participant));
 
         when(messageRepository
-                .countByConversationIdAndSenderIdNotAndSentAtAfter(
+                .countByConversationIdAndSenderIdNotAndDeletedAtIsNullAndSentAtAfter(
                         1L, 10L, lastSeenAt))
                 .thenReturn(3L);
 
@@ -348,7 +348,9 @@ class MessageServiceTest {
         when(participantRepository.findByConversationIdAndUserId(1L, 10L))
                 .thenReturn(Optional.of(participant));
 
-        when(messageRepository.countByConversationIdAndSenderIdNot(1L, 10L))
+        when(messageRepository
+                .countByConversationIdAndSenderIdNotAndDeletedAtIsNull(
+                        1L, 10L))
                 .thenReturn(5L);
 
         long count = service.getUnreadMessagesCount(1L, 10L);
