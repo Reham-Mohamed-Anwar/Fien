@@ -104,4 +104,132 @@ void shouldMarkNotificationAsReadThroughApi() throws Exception {
 
     verify(notificationService).markAsRead(1L, 10L);
 }
+@Test
+void shouldReturnNotFoundWhenNotificationDoesNotExist() throws Exception {
+
+    when(notificationService.markAsRead(99L, 10L))
+            .thenThrow(new IllegalArgumentException("Notification not found"));
+
+    mockMvc.perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                    .patch("/api/notifications/99/read")
+                    .param("userId", "10")
+    )
+            .andExpect(status().isNotFound());
+
+    verify(notificationService).markAsRead(99L, 10L);
+}
+
+@Test
+void shouldReturnForbiddenWhenUserDoesNotOwnNotification() throws Exception {
+
+    when(notificationService.markAsRead(1L, 10L))
+            .thenThrow(new IllegalStateException(
+                    "You are not allowed to access this notification"
+            ));
+
+    mockMvc.perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                    .patch("/api/notifications/1/read")
+                    .param("userId", "10")
+    )
+            .andExpect(status().isForbidden());
+
+    verify(notificationService).markAsRead(1L, 10L);
+}
+@Test
+void shouldReturnBadRequestWhenCreatingNotificationFails() throws Exception {
+
+    when(notificationService.createNotification(
+            10L,
+            "New notification",
+            NotificationType.GENERAL
+    )).thenThrow(new IllegalArgumentException("Content cannot be empty"));
+
+    mockMvc.perform(post("/api/notifications")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {
+                    "recipientUserId": 10,
+                    "content": "New notification",
+                    "type": "GENERAL"
+                }
+                """))
+            .andExpect(status().isBadRequest());
+}
+
+@Test
+void shouldReturnBadRequestWhenGettingNotificationsFails() throws Exception {
+
+    when(notificationService.getUserNotifications(10L))
+            .thenThrow(new IllegalArgumentException("Invalid user ID"));
+
+    mockMvc.perform(get("/api/notifications/10"))
+            .andExpect(status().isBadRequest());
+}
+
+@Test
+void shouldReturnBadRequestWhenNotificationTypeIsInvalid() throws Exception {
+
+    mockMvc.perform(post("/api/notifications")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {
+                    "recipientUserId": 10,
+                    "content": "New notification",
+                    "type": "INVALID_TYPE"
+                }
+                """))
+            .andExpect(status().isBadRequest());
+}
+@Test
+void shouldRejectBlankNotificationContent() throws Exception {
+
+    mockMvc.perform(post("/api/notifications")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {
+                    "recipientUserId": 10,
+                    "content": "   ",
+                    "type": "GENERAL"
+                }
+                """))
+            .andExpect(status().isBadRequest());
+
+    verifyNoInteractions(notificationService);
+}
+
+@Test
+void shouldRejectNonPositiveRecipientUserId() throws Exception {
+
+    mockMvc.perform(post("/api/notifications")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {
+                    "recipientUserId": -1,
+                    "content": "New notification",
+                    "type": "GENERAL"
+                }
+                """))
+            .andExpect(status().isBadRequest());
+
+    verifyNoInteractions(notificationService);
+}
+
+@Test
+void shouldRejectNullNotificationType() throws Exception {
+
+    mockMvc.perform(post("/api/notifications")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("""
+                {
+                    "recipientUserId": 10,
+                    "content": "New notification",
+                    "type": null
+                }
+                """))
+            .andExpect(status().isBadRequest());
+
+    verifyNoInteractions(notificationService);
+}
 }

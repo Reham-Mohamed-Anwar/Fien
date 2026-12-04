@@ -1,5 +1,7 @@
+
 package com.fien.backend.notification;
 
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -18,13 +20,21 @@ public class NotificationController {
 
     @PostMapping
     public Notification createNotification(
-            @RequestBody CreateNotificationRequest request) {
+            @Valid @RequestBody CreateNotificationRequest request) {
 
-        return notificationService.createNotification(
-                request.getRecipientUserId(),
-                request.getContent(),
-                request.getType()
-        );
+        try {
+            return notificationService.createNotification(
+                    request.getRecipientUserId(),
+                    request.getContent(),
+                    request.getType()
+            );
+
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    e.getMessage()
+            );
+        }
     }
 
     @GetMapping("/{userId}")

@@ -1,5 +1,6 @@
 package com.fien.backend.notification;
 
+import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -147,4 +148,39 @@ assertEquals(NotificationType.NEW_MESSAGE, notification.getType());        asser
         verify(notificationRepository).findById(1L);
         verify(notificationRepository, never()).save(any(Notification.class));
     }
+@Test
+void shouldGetUserNotificationsSuccessfully() {
+
+    Notification notification = new Notification();
+    notification.setId(1L);
+    notification.setRecipientUserId(10L);
+    notification.setContent("You received a new message");
+    notification.setType(NotificationType.NEW_MESSAGE);
+    notification.setRead(false);
+
+    when(notificationRepository
+            .findByRecipientUserIdOrderByCreatedAtDesc(10L))
+            .thenReturn(List.of(notification));
+
+    List<Notification> result = service.getUserNotifications(10L);
+
+    assertEquals(1, result.size());
+    assertEquals(1L, result.get(0).getId());
+    assertEquals(10L, result.get(0).getRecipientUserId());
+
+    verify(notificationRepository)
+            .findByRecipientUserIdOrderByCreatedAtDesc(10L);
+}
+
+@Test
+void shouldRejectNullUserIdWhenGettingNotifications() {
+
+    assertThrows(
+            IllegalArgumentException.class,
+            () -> service.getUserNotifications(null)
+    );
+
+    verify(notificationRepository, never())
+            .findByRecipientUserIdOrderByCreatedAtDesc(any());
+}
 }
