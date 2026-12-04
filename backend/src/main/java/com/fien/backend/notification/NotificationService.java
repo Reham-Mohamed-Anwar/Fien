@@ -1,56 +1,99 @@
 package com.fien.backend.notification;
 
-import java.time.LocalDateTime;
-
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 public class NotificationService {
 
+    private final NotificationRepository notificationRepository;
+
+    public NotificationService(NotificationRepository notificationRepository) {
+        this.notificationRepository = notificationRepository;
+    }
+
+    // Create a new notification
     public Notification createNotification(
             Long recipientUserId,
-            String title,
-            String message,
+            String content,
             NotificationType type) {
 
         if (recipientUserId == null) {
             throw new IllegalArgumentException(
-                    "Recipient user ID cannot be null");
+                    "Recipient user ID cannot be null"
+            );
         }
 
-        if (title == null || title.trim().isEmpty()) {
+        if (content == null || content.trim().isEmpty()) {
             throw new IllegalArgumentException(
-                    "Notification title cannot be empty");
-        }
-
-        if (message == null || message.trim().isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Notification message cannot be empty");
+                    "Content cannot be empty"
+            );
         }
 
         if (type == null) {
             throw new IllegalArgumentException(
-                    "Notification type cannot be null");
+                    "Notification type cannot be null"
+            );
         }
 
         Notification notification = new Notification();
 
         notification.setRecipientUserId(recipientUserId);
-        notification.setTitle(title.trim());
-        notification.setMessage(message.trim());
+        notification.setContent(content.trim());
         notification.setType(type);
         notification.setRead(false);
         notification.setCreatedAt(LocalDateTime.now());
 
-        return notification;
-    }
-public void markAsRead(Notification notification) {
-
-    if (notification == null) {
-        throw new IllegalArgumentException(
-            "Notification cannot be null");
+        return notificationRepository.save(notification);
     }
 
-    notification.markAsRead();
-}
+    // Get all notifications for a specific user
+    public List<Notification> getUserNotifications(Long recipientUserId) {
+
+        if (recipientUserId == null) {
+            throw new IllegalArgumentException(
+                    "Recipient user ID cannot be null"
+            );
+        }
+
+        return notificationRepository
+                .findByRecipientUserIdOrderByCreatedAtDesc(recipientUserId);
+    }
+
+    // Mark notification as read
+    public Notification markAsRead(
+            Long notificationId,
+            Long recipientUserId) {
+
+        if (notificationId == null) {
+            throw new IllegalArgumentException(
+                    "Notification ID cannot be null"
+            );
+        }
+
+        if (recipientUserId == null) {
+            throw new IllegalArgumentException(
+                    "Recipient user ID cannot be null"
+            );
+        }
+
+        Notification notification = notificationRepository
+                .findById(notificationId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Notification not found"
+                ));
+
+        // Check notification ownership
+        if (!recipientUserId.equals(notification.getRecipientUserId())) {
+            throw new IllegalStateException(
+                    "You are not allowed to access this notification"
+            );
+        }
+
+        notification.markAsRead();
+
+        return notificationRepository.save(notification);
+    }
 }

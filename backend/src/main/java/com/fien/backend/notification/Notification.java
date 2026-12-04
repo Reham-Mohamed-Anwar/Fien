@@ -1,15 +1,34 @@
 package com.fien.backend.notification;
 
+import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
+@Entity
+@Table(name = "notifications")
 public class Notification {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "notificationid")
     private Long id;
+
+    @Column(name = "userid")
     private Long recipientUserId;
-    private String title;
-    private String message;
+
+    @Column(name = "postid")
+    private Long postId;
+
+    @Convert(converter = NotificationTypeConverter.class)
+    @Column(name = "type")
     private NotificationType type;
+
+    @Column(name = "content")
+    private String content;
+
+    @Column(name = "is_read")
     private boolean read;
+
+    @Column(name = "created_at")
     private LocalDateTime createdAt;
 
     public Notification() {}
@@ -30,29 +49,30 @@ public class Notification {
         this.recipientUserId = recipientUserId;
     }
 
-    public String getTitle() {
-        return title;
+    public Long getPostId() {
+        return postId;
     }
 
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
+    public void setPostId(Long postId) {
+        this.postId = postId;
     }
 
     public NotificationType getType() {
-    return type;
-}
+        return type;
+    }
 
-public void setType(NotificationType type) {
-    this.type = type;
-}
+    public void setType(NotificationType type) {
+        this.type = type;
+    }
+
+    public String getContent() {
+        return content;
+    }
+
+    public void setContent(String content) {
+        this.content = content;
+    }
+
     public boolean isRead() {
         return read;
     }
@@ -69,7 +89,7 @@ public void setType(NotificationType type) {
         this.createdAt = createdAt;
     }
 
-public void markAsRead() {
-    this.read = true;
-}
+    public void markAsRead() {
+        this.read = true;
+    }
 }

@@ -1,4 +1,3 @@
-
 package com.fien.backend.matching;
 
 import org.junit.jupiter.api.Test;
@@ -9,30 +8,30 @@ class MatchScoringServiceTest {
     private final MatchScoringService service = new MatchScoringService();
 
     @Test
-    void shouldReturnLowForScoreBelow50() {
+    void shouldReturnWeakForScoreBelow50() {
         assertEquals(
-                MatchStrength.LOW,
-                service.calculateStrength(0.49));
+                MatchStrength.WEAK,
+                service.calculateStrength(49));
     }
 
     @Test
-    void shouldReturnMediumForScoreFrom50ToBelow80() {
+    void shouldReturnPossibleForScoreFrom50ToBelow80() {
         assertEquals(
-                MatchStrength.MEDIUM,
-                service.calculateStrength(0.50));
+                MatchStrength.POSSIBLE,
+                service.calculateStrength(50));
     }
 
     @Test
-    void shouldReturnHighForScore80AndAbove() {
+    void shouldReturnStrongForScore80AndAbove() {
         assertEquals(
-                MatchStrength.HIGH,
-                service.calculateStrength(0.80));
+                MatchStrength.STRONG,
+                service.calculateStrength(80));
     }
 
     @Test
     void shouldRejectInvalidScore() {
         assertThrows(
                 IllegalArgumentException.class,
-                () -> service.calculateStrength(1.5));
+                () -> service.calculateStrength(150));
     }
 }
