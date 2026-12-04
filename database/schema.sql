@@ -2,10 +2,10 @@
 -- PostgreSQL database dump
 --
 
-\restrict TEu3hhYG1alZVfso7b8eaMJHsUrWqOqaHETocvl0mGCCS6jGDlH7aZ8Ladb4WjX
+\restrict AlCprxU0y7ZYwaKOtHJWQzMSFKGXVbVcl8ZUzhzYFCzJMT1M8jeloSDmP8dur3H
 
--- Dumped from database version 19.0
--- Dumped by pg_dump version 19.0
+-- Dumped from database version 17.12
+-- Dumped by pg_dump version 17.12
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -228,8 +228,8 @@ CREATE TABLE public.aimatches (
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     CONSTRAINT chk_match_different_posts CHECK ((lost_postid <> found_postid)),
     CONSTRAINT chk_match_score_range CHECK (((match_score >= (0)::numeric) AND (match_score <= (100)::numeric))),
-    CONSTRAINT chk_match_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'NOTIFIED'::character varying, 'CONFIRMED'::character varying, 'REJECTED'::character varying])::text[]))),
-    CONSTRAINT chk_match_strength CHECK (((match_strength)::text = ANY ((ARRAY['STRONG'::character varying, 'POSSIBLE'::character varying, 'WEAK'::character varying])::text[])))
+    CONSTRAINT chk_match_status CHECK (((status)::text = ANY (ARRAY[('PENDING'::character varying)::text, ('NOTIFIED'::character varying)::text, ('CONFIRMED'::character varying)::text, ('REJECTED'::character varying)::text]))),
+    CONSTRAINT chk_match_strength CHECK (((match_strength)::text = ANY (ARRAY[('STRONG'::character varying)::text, ('POSSIBLE'::character varying)::text, ('WEAK'::character varying)::text])))
 );
 
 
@@ -287,7 +287,7 @@ CREATE TABLE public.completedtransactions (
     CONSTRAINT chk_completed_transaction_date CHECK ((((status)::text <> 'COMPLETED'::text) OR (completed_at IS NOT NULL))),
     CONSTRAINT chk_different_finder_receiver CHECK ((finderid <> receiverid)),
     CONSTRAINT chk_transaction_different_posts CHECK ((lost_postid <> found_postid)),
-    CONSTRAINT chk_transaction_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'COMPLETED'::character varying, 'CANCELLED'::character varying])::text[])))
+    CONSTRAINT chk_transaction_status CHECK (((status)::text = ANY (ARRAY[('PENDING'::character varying)::text, ('COMPLETED'::character varying)::text, ('CANCELLED'::character varying)::text])))
 );
 
 
@@ -316,7 +316,8 @@ CREATE TABLE public.conversationparticipants (
     joined_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     hidden_at timestamp without time zone,
     last_seen_at timestamp without time zone,
-    visible_from timestamp without time zone
+    visible_from timestamp without time zone,
+    deleted_at timestamp without time zone
 );
 
 
@@ -484,7 +485,7 @@ CREATE TABLE public.notifications (
     content text NOT NULL,
     is_read boolean DEFAULT false NOT NULL,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    CONSTRAINT chk_notification_type CHECK (((type)::text = ANY ((ARRAY['AI_MATCH'::character varying, 'NEW_MESSAGE'::character varying, 'POST_UPDATE'::character varying, 'GENERAL'::character varying])::text[])))
+    CONSTRAINT chk_notification_type CHECK (((type)::text = ANY (ARRAY[('AI_MATCH'::character varying)::text, ('NEW_MESSAGE'::character varying)::text, ('POST_UPDATE'::character varying)::text, ('GENERAL'::character varying)::text])))
 );
 
 
@@ -519,8 +520,8 @@ CREATE TABLE public.posts (
     image_reference text,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    CONSTRAINT chk_post_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'PUBLISHED'::character varying, 'MATCHED'::character varying, 'COMPLETED'::character varying])::text[]))),
-    CONSTRAINT chk_post_type CHECK (((type)::text = ANY ((ARRAY['LOST'::character varying, 'FOUND'::character varying])::text[])))
+    CONSTRAINT chk_post_status CHECK (((status)::text = ANY (ARRAY[('PENDING'::character varying)::text, ('PUBLISHED'::character varying)::text, ('MATCHED'::character varying)::text, ('COMPLETED'::character varying)::text]))),
+    CONSTRAINT chk_post_type CHECK (((type)::text = ANY (ARRAY[('LOST'::character varying)::text, ('FOUND'::character varying)::text])))
 );
 
 
@@ -545,14 +546,16 @@ ALTER TABLE public.posts ALTER COLUMN postid ADD GENERATED ALWAYS AS IDENTITY (
 CREATE TABLE public.reports (
     reportid bigint NOT NULL,
     reporterid bigint NOT NULL,
-    reported_postid bigint NOT NULL,
+    reported_postid bigint,
     reason character varying(255) NOT NULL,
     description text,
     status character varying(20) DEFAULT 'PENDING'::character varying NOT NULL,
     reviewed_by_adminid bigint,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     reviewed_at timestamp without time zone,
-    CONSTRAINT chk_report_status CHECK (((status)::text = ANY ((ARRAY['PENDING'::character varying, 'UNDER_REVIEW'::character varying, 'RESOLVED'::character varying, 'REJECTED'::character varying])::text[])))
+    reported_userid bigint,
+    CONSTRAINT chk_report_status CHECK (((status)::text = ANY (ARRAY[('PENDING'::character varying)::text, ('UNDER_REVIEW'::character varying)::text, ('RESOLVED'::character varying)::text, ('REJECTED'::character varying)::text]))),
+    CONSTRAINT chk_report_target CHECK ((((reported_postid IS NOT NULL) AND (reported_userid IS NULL)) OR ((reported_postid IS NULL) AND (reported_userid IS NOT NULL))))
 );
 
 
@@ -1008,6 +1011,14 @@ ALTER TABLE ONLY public.reports
 
 
 --
+-- Name: reports fk_report_user; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reports
+    ADD CONSTRAINT fk_report_user FOREIGN KEY (reported_userid) REFERENCES public.normalusers(userid);
+
+
+--
 -- Name: completedtransactions fk_transaction_finder; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1043,5 +1054,5 @@ ALTER TABLE ONLY public.completedtransactions
 -- PostgreSQL database dump complete
 --
 
-\unrestrict TEu3hhYG1alZVfso7b8eaMJHsUrWqOqaHETocvl0mGCCS6jGDlH7aZ8Ladb4WjX
+\unrestrict AlCprxU0y7ZYwaKOtHJWQzMSFKGXVbVcl8ZUzhzYFCzJMT1M8jeloSDmP8dur3H
 
