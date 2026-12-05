@@ -2,6 +2,7 @@
 package com.fien.backend.matching;
 
 import org.junit.jupiter.api.Test;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class TextSimilarityServiceTest {
@@ -10,61 +11,74 @@ class TextSimilarityServiceTest {
             new TextSimilarityService();
 
     @Test
-    void shouldReturn100ForIdenticalWordsInDifferentOrder() {
-        double result = service.calculateSimilarity(
-                "Black Samsung Phone",
-                "Samsung Black Phone"
-        );
-
-        assertEquals(1.0, result, 0.001);
+    void shouldReturnOneForIdenticalWordsInDifferentOrder() {
+        assertEquals(1.0,
+                service.calculateSimilarity(
+                        "Black Samsung Phone",
+                        "Samsung Black Phone"), 0.001);
     }
 
     @Test
-    void shouldReturn50ForTwoCommonWordsOutOfFour() {
-        double result = service.calculateSimilarity(
-                "Black Samsung Phone",
-                "Red Samsung Phone"
-        );
-
-        assertEquals(0.5, result, 0.001);
+    void shouldReturnHalfForTwoCommonWordsOutOfFour() {
+        assertEquals(0.5,
+                service.calculateSimilarity(
+                        "Black Samsung Phone",
+                        "Red Samsung Phone"), 0.001);
     }
 
     @Test
     void shouldIgnoreUppercaseAndLowercase() {
-        double result = service.calculateSimilarity(
-                "SAMSUNG PHONE",
-                "samsung phone"
-        );
-
-        assertEquals(1.0, result, 0.001);
+        assertEquals(1.0,
+                service.calculateSimilarity(
+                        "SAMSUNG PHONE",
+                        "samsung phone"), 0.001);
     }
 
     @Test
     void shouldHandleArabicText() {
-        double result = service.calculateSimilarity(
-                "موبايل سامسونج اسود",
-                "سامسونج موبايل اسود"
-        );
+        assertEquals(1.0,
+                service.calculateSimilarity(
+                        "موبايل سامسونج اسود",
+                        "سامسونج موبايل اسود"), 0.001);
+    }
 
-        assertEquals(1.0, result, 0.001);
+    @Test
+    void shouldHandleArabicTextWithDifferentPunctuation() {
+        assertEquals(1.0,
+                service.calculateSimilarity(
+                        "شنطة، جلد أسود!",
+                        "شنطة جلد أسود"), 0.001);
     }
 
     @Test
     void shouldReturnZeroForCompletelyDifferentTexts() {
-        double result = service.calculateSimilarity(
-                "Black Samsung Phone",
-                "Red Apple Laptop"
-        );
-
-        assertEquals(0.0, result, 0.001);
+        assertEquals(0.0,
+                service.calculateSimilarity(
+                        "Black Samsung Phone",
+                        "Red Apple Laptop"), 0.001);
     }
 
     @Test
-    void shouldReturnZeroForNullOrEmptyText() {
+    void shouldReturnZeroForNullFirstText() {
         assertEquals(0.0,
-                service.calculateSimilarity(null, "Samsung Phone"));
+                service.calculateSimilarity(null, "Samsung Phone"), 0.001);
+    }
 
+    @Test
+    void shouldReturnZeroForNullSecondText() {
         assertEquals(0.0,
-                service.calculateSimilarity("", "Samsung Phone"));
+                service.calculateSimilarity("Samsung Phone", null), 0.001);
+    }
+
+    @Test
+    void shouldReturnZeroForEmptyText() {
+        assertEquals(0.0,
+                service.calculateSimilarity("", "Samsung Phone"), 0.001);
+    }
+
+    @Test
+    void shouldReturnZeroForWhitespaceOnlyText() {
+        assertEquals(0.0,
+                service.calculateSimilarity("     ", "Samsung Phone"), 0.001);
     }
 }

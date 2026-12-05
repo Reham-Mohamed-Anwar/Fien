@@ -11,73 +11,74 @@ class DateSimilarityServiceTest {
     private final DateSimilarityService service =
             new DateSimilarityService();
 
+    private final LocalDate lostDate =
+            LocalDate.of(2026, 12, 1);
+
     @Test
     void shouldReturnOneForSameDate() {
-        double score = service.calculateDateSimilarity(
-                LocalDate.of(2026, 12, 1),
-                LocalDate.of(2026, 12, 1)
-        );
-
-        assertEquals(1.0, score, 0.001);
+        assertEquals(1.0,
+                service.calculateDateSimilarity(
+                        lostDate, lostDate), 0.001);
     }
 
     @Test
     void shouldReturnPointNineForOneDayDifference() {
-        double score = service.calculateDateSimilarity(
-                LocalDate.of(2026, 12, 1),
-                LocalDate.of(2026, 12, 2)
-        );
+        assertEquals(0.9,
+                service.calculateDateSimilarity(
+                        lostDate, lostDate.plusDays(1)), 0.001);
+    }
 
-        assertEquals(0.9, score, 0.001);
+    @Test
+    void shouldReturnPointSevenForTwoDaysDifference() {
+        assertEquals(0.7,
+                service.calculateDateSimilarity(
+                        lostDate, lostDate.plusDays(2)), 0.001);
     }
 
     @Test
     void shouldReturnPointSevenForThreeDaysDifference() {
-        double score = service.calculateDateSimilarity(
-                LocalDate.of(2026, 12, 1),
-                LocalDate.of(2026, 12, 4)
-        );
+        assertEquals(0.7,
+                service.calculateDateSimilarity(
+                        lostDate, lostDate.plusDays(3)), 0.001);
+    }
 
-        assertEquals(0.7, score, 0.001);
+    @Test
+    void shouldReturnPointThreeForFourDaysDifference() {
+        assertEquals(0.3,
+                service.calculateDateSimilarity(
+                        lostDate, lostDate.plusDays(4)), 0.001);
     }
 
     @Test
     void shouldReturnPointThreeForSevenDaysDifference() {
-        double score = service.calculateDateSimilarity(
-                LocalDate.of(2026, 12, 1),
-                LocalDate.of(2026, 12, 8)
-        );
-
-        assertEquals(0.3, score, 0.001);
+        assertEquals(0.3,
+                service.calculateDateSimilarity(
+                        lostDate, lostDate.plusDays(7)), 0.001);
     }
 
     @Test
-    void shouldReturnZeroForMoreThanTenDays() {
-        double score = service.calculateDateSimilarity(
-                LocalDate.of(2026, 12, 1),
-                LocalDate.of(2026, 12, 12)
-        );
+    void shouldReturnZeroForEightDaysDifference() {
+        assertEquals(0.0,
+                service.calculateDateSimilarity(
+                        lostDate, lostDate.plusDays(8)), 0.001);
+    }
 
-        assertEquals(0.0, score, 0.001);
+    @Test
+    void shouldReturnZeroWhenLostDateIsNull() {
+        assertEquals(0.0,
+                service.calculateDateSimilarity(null, lostDate), 0.001);
+    }
+
+    @Test
+    void shouldReturnZeroWhenFoundDateIsNull() {
+        assertEquals(0.0,
+                service.calculateDateSimilarity(lostDate, null), 0.001);
     }
 
     @Test
     void shouldReturnZeroWhenFoundDateIsBeforeLostDate() {
-        double score = service.calculateDateSimilarity(
-                LocalDate.of(2026, 12, 5),
-                LocalDate.of(2026, 12, 3)
-        );
-
-        assertEquals(0.0, score, 0.001);
-    }
-
-    @Test
-    void shouldReturnZeroWhenDateIsNull() {
-        double score = service.calculateDateSimilarity(
-                null,
-                LocalDate.of(2026, 12, 1)
-        );
-
-        assertEquals(0.0, score, 0.001);
+        assertEquals(0.0,
+                service.calculateDateSimilarity(
+                        lostDate, lostDate.minusDays(2)), 0.001);
     }
 }
