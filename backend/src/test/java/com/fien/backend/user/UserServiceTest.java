@@ -1,8 +1,6 @@
 
 package com.fien.backend.user;
 
-import com.fien.backend.email.OtpService;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -18,6 +16,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -41,17 +40,12 @@ class UserServiceTest {
     @Mock
     private AuthenticationManager authenticationManager;
 
-    @Mock
-    private OtpService otpService;
-
     @InjectMocks
     private UserService userService;
-
 
     @Test
     void register_shouldSaveUserWithEncodedPassword_whenEmailIsNew() {
 
-        // Arrange
         RegisterRequest request = new RegisterRequest();
 
         request.setUserName("Test User");
@@ -61,8 +55,7 @@ class UserServiceTest {
         request.setGovernorate("Beheira");
         request.setDateOfBirth("2004-08-20");
 
-        NormalUser savedUser =
-                org.mockito.Mockito.mock(NormalUser.class);
+        NormalUser savedUser = org.mockito.Mockito.mock(NormalUser.class);
 
         when(userRepository.existsByEmail("test@example.com"))
                 .thenReturn(false);
@@ -75,19 +68,10 @@ class UserServiceTest {
 
         when(savedUser.getUserId()).thenReturn(42L);
 
-        when(otpService.startVerification(savedUser))
-                .thenReturn("test-verification-token");
-
-        // Act
         RegisterResponse result = userService.register(request);
 
-        // Assert
         assertEquals(42L, result.getUserId());
-
-        assertEquals(
-                "test-verification-token",
-                result.getVerificationToken()
-        );
+        assertEquals("User registered successfully.", result.getMessage());
 
         ArgumentCaptor<NormalUser> userCaptor =
                 ArgumentCaptor.forClass(NormalUser.class);
@@ -101,18 +85,15 @@ class UserServiceTest {
         assertEquals("hashed_password", capturedUser.getPasswordHash());
         assertEquals("01012345678", capturedUser.getPhoneNum());
         assertEquals("Beheira", capturedUser.getGovernorate());
-        assertEquals(false, capturedUser.isEmailVerified());
-        assertEquals("PENDING", capturedUser.getAccountStatus());
+        assertEquals(true, capturedUser.isEmailVerified());
+        assertEquals("ACTIVE", capturedUser.getAccountStatus());
 
         verify(passwordEncoder).encode("Password123");
-        verify(otpService).startVerification(savedUser);
     }
-
 
     @Test
     void register_shouldRejectDuplicateEmail_whenEmailAlreadyExists() {
 
-        // Arrange
         RegisterRequest request = new RegisterRequest();
 
         request.setUserName("Another User");
@@ -122,25 +103,19 @@ class UserServiceTest {
         when(userRepository.existsByEmail("test@example.com"))
                 .thenReturn(true);
 
-        // Act & Assert
         assertThrows(
                 IllegalArgumentException.class,
                 () -> userService.register(request)
         );
 
-        // Verify
         verify(userRepository).existsByEmail("test@example.com");
-
         verify(userRepository, never()).save(any(NormalUser.class));
-
-        verifyNoInteractions(otpService);
+        verifyNoInteractions(passwordEncoder);
     }
-
 
     @Test
     void login_shouldAuthenticateUser_whenCredentialsAreValid() {
 
-        // Arrange
         LoginRequest request = new LoginRequest();
 
         request.setEmail("  TEST@EXAMPLE.COM  ");
@@ -153,10 +128,8 @@ class UserServiceTest {
                 any(UsernamePasswordAuthenticationToken.class)
         )).thenReturn(expectedAuthentication);
 
-        // Act
         Authentication result = userService.login(request);
 
-        // Assert
         assertEquals(expectedAuthentication, result);
 
         ArgumentCaptor<UsernamePasswordAuthenticationToken> captor =
@@ -172,11 +145,9 @@ class UserServiceTest {
         assertEquals("Password123", token.getCredentials());
     }
 
-
     @Test
     void login_shouldThrowException_whenCredentialsAreInvalid() {
 
-        // Arrange
         LoginRequest request = new LoginRequest();
 
         request.setEmail("test@example.com");
@@ -186,7 +157,6 @@ class UserServiceTest {
                 any(UsernamePasswordAuthenticationToken.class)
         )).thenThrow(new BadCredentialsException("Bad credentials"));
 
-        // Act & Assert
         assertThrows(
                 BadCredentialsException.class,
                 () -> userService.login(request)
@@ -197,11 +167,9 @@ class UserServiceTest {
         );
     }
 
-
     @Test
     void getCurrentUserProfile_shouldReturnUserData_withoutPasswordHash() {
 
-        // Arrange
         NormalUser user = new NormalUser();
 
         user.setUserName("Test User");
@@ -212,13 +180,11 @@ class UserServiceTest {
         user.setProfileImage(null);
 
         when(userRepository.findByEmail("test@example.com"))
-                .thenReturn(java.util.Optional.of(user));
+                .thenReturn(Optional.of(user));
 
-        // Act
         UserProfileResponse response =
                 userService.getCurrentUserProfile("test@example.com");
 
-        // Assert
         assertEquals("Test User", response.getUserName());
         assertEquals("test@example.com", response.getEmail());
         assertEquals("01012345678", response.getPhoneNum());
@@ -229,11 +195,9 @@ class UserServiceTest {
         verify(userRepository).findByEmail("test@example.com");
     }
 
-
     @Test
     void updateCurrentUserProfile_shouldUpdateUserData_whenUserExists() {
 
-        // Arrange
         NormalUser user = new NormalUser();
 
         user.setUserName("Old Name");
@@ -250,16 +214,14 @@ class UserServiceTest {
         request.setProfileImage("profile.jpg");
 
         when(userRepository.findByEmail("test@example.com"))
-                .thenReturn(java.util.Optional.of(user));
+                .thenReturn(Optional.of(user));
 
-        // Act
         UserProfileResponse response =
                 userService.updateCurrentUserProfile(
                         "test@example.com",
                         request
                 );
 
-        // Assert
         assertEquals("New Name", response.getUserName());
         assertEquals("test@example.com", response.getEmail());
         assertEquals("01123456789", response.getPhoneNum());
@@ -267,22 +229,18 @@ class UserServiceTest {
         assertEquals("Beheira", response.getGovernorate());
         assertEquals("profile.jpg", response.getProfileImage());
 
-        // Verify actual entity was updated
         assertEquals("New Name", user.getUserName());
         assertEquals("01123456789", user.getPhoneNum());
 
         verify(userRepository).findByEmail("test@example.com");
     }
 
-
     @Test
     void getCurrentUserProfile_shouldThrowException_whenUserDoesNotExist() {
 
-        // Arrange
         when(userRepository.findByEmail("unknown@example.com"))
-                .thenReturn(java.util.Optional.empty());
+                .thenReturn(Optional.empty());
 
-        // Act & Assert
         assertThrows(
                 IllegalArgumentException.class,
                 () -> userService.getCurrentUserProfile("unknown@example.com")
@@ -291,19 +249,15 @@ class UserServiceTest {
         verify(userRepository).findByEmail("unknown@example.com");
     }
 
-
     @Test
     void updateCurrentUserProfile_shouldThrowException_whenUserDoesNotExist() {
 
-        // Arrange
         UpdateProfileRequest request = new UpdateProfileRequest();
-
         request.setUserName("New Name");
 
         when(userRepository.findByEmail("unknown@example.com"))
-                .thenReturn(java.util.Optional.empty());
+                .thenReturn(Optional.empty());
 
-        // Act & Assert
         assertThrows(
                 IllegalArgumentException.class,
                 () -> userService.updateCurrentUserProfile(
@@ -313,15 +267,12 @@ class UserServiceTest {
         );
 
         verify(userRepository).findByEmail("unknown@example.com");
-
         verify(userRepository, never()).save(any(NormalUser.class));
     }
-
 
     @Test
     void register_shouldRejectUser_whenAgeIsBelow16() {
 
-        // Arrange
         RegisterRequest request = new RegisterRequest();
 
         request.setUserName("Young User");
@@ -331,26 +282,23 @@ class UserServiceTest {
                 LocalDate.now().minusYears(16).plusDays(1).toString()
         );
 
-        // Act & Assert
+        when(userRepository.existsByEmail("young@example.com"))
+                .thenReturn(false);
+
         assertThrows(
                 IllegalArgumentException.class,
                 () -> userService.register(request)
         );
 
-        // Verify
         verify(userRepository).existsByEmail("young@example.com");
-
         verify(userRepository, never()).save(any(NormalUser.class));
 
         verifyNoInteractions(passwordEncoder);
-        verifyNoInteractions(otpService);
     }
-
 
     @Test
     void register_shouldAcceptUser_whenAgeIsExactly16() {
 
-        // Arrange
         RegisterRequest request = new RegisterRequest();
 
         request.setUserName("Sixteen Years User");
@@ -374,30 +322,25 @@ class UserServiceTest {
 
         when(savedUser.getUserId()).thenReturn(50L);
 
-        when(otpService.startVerification(savedUser))
-                .thenReturn("test-verification-token");
-
-        // Act
         RegisterResponse result = userService.register(request);
 
-        // Assert
         assertEquals(50L, result.getUserId());
+        assertEquals("User registered successfully.", result.getMessage());
 
-        assertEquals(
-                "test-verification-token",
-                result.getVerificationToken()
-        );
+        ArgumentCaptor<NormalUser> userCaptor =
+                ArgumentCaptor.forClass(NormalUser.class);
 
-        verify(userRepository).save(any(NormalUser.class));
+        verify(userRepository).save(userCaptor.capture());
+
+        assertEquals(true, userCaptor.getValue().isEmailVerified());
+        assertEquals("ACTIVE", userCaptor.getValue().getAccountStatus());
+
         verify(passwordEncoder).encode("Password123");
-        verify(otpService).startVerification(savedUser);
     }
-
 
     @Test
     void register_shouldRejectUser_whenDateOfBirthIsInFuture() {
 
-        // Arrange
         RegisterRequest request = new RegisterRequest();
 
         request.setUserName("Future User");
@@ -410,16 +353,12 @@ class UserServiceTest {
         when(userRepository.existsByEmail("future@example.com"))
                 .thenReturn(false);
 
-        // Act & Assert
         assertThrows(
                 IllegalArgumentException.class,
                 () -> userService.register(request)
         );
 
-        // Verify
         verify(userRepository, never()).save(any(NormalUser.class));
-
         verifyNoInteractions(passwordEncoder);
-        verifyNoInteractions(otpService);
     }
 }

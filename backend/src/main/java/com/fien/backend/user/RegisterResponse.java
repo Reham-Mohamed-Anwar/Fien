@@ -5,16 +5,10 @@ public class RegisterResponse {
 
     private Long userId;
     private String message;
-    private String verificationToken;
 
-    public RegisterResponse(
-            Long userId,
-            String message,
-            String verificationToken) {
-
+    public RegisterResponse(Long userId, String message) {
         this.userId = userId;
         this.message = message;
-        this.verificationToken = verificationToken;
     }
 
     public Long getUserId() {
@@ -23,9 +17,5 @@ public class RegisterResponse {
 
     public String getMessage() {
         return message;
-    }
-
-    public String getVerificationToken() {
-        return verificationToken;
     }
 }

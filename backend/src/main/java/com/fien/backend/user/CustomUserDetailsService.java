@@ -29,10 +29,9 @@ public class CustomUserDetailsService implements UserDetailsService {
                         "User not found"
                 ));
 
-        // Account must be active and email must be verified
+        // Account must be active
         boolean accountEnabled =
-                normalUser.isEmailVerified()
-                && "ACTIVE".equals(normalUser.getAccountStatus());
+                "ACTIVE".equals(normalUser.getAccountStatus());
 
         return User.withUsername(normalUser.getEmail())
                 .password(normalUser.getPasswordHash())

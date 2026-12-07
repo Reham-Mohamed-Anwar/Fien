@@ -5,8 +5,6 @@ import java.time.LocalDate;
 import java.time.Period;
 import java.util.Locale;
 
-import com.fien.backend.email.OtpService;
-
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -20,18 +18,15 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
-    private final OtpService otpService;
 
     public UserService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            AuthenticationManager authenticationManager,
-            OtpService otpService) {
+            AuthenticationManager authenticationManager) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
-        this.otpService = otpService;
     }
 
     // Register User
@@ -81,20 +76,15 @@ public class UserService {
         user.setGovernorate(request.getGovernorate());
         user.setDateOfBirth(dateOfBirth);
 
-        // New accounts remain pending until verification is complete
-        user.setEmailVerified(false);
-        user.setAccountStatus("PENDING");
+        // Account is active without email verification for now
+        user.setEmailVerified(true);
+        user.setAccountStatus("ACTIVE");
 
         NormalUser savedUser = userRepository.save(user);
 
-        // Start email verification and send OTP
-        String verificationToken =
-                otpService.startVerification(savedUser);
-
         return new RegisterResponse(
                 savedUser.getUserId(),
-                "User registered successfully. Verification code sent to your email.",
-                verificationToken
+                "User registered successfully."
         );
     }
 
