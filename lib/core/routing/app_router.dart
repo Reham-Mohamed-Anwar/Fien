@@ -1,95 +1,244 @@
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../shared/providers/user_provider.dart';
+
 import '../../features/posts/posts_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/notifications/notifications_provider.dart';
+
 import '../../features/chat/conversations_screen.dart';
 import '../../features/chat/chat_details_screen.dart';
 import '../../features/chat/hidden_conversations_screen.dart';
 
+import '../../features/settings/settings_screen.dart';
+import '../../features/home/home_screen.dart';
+import '../../features/posts/screens/create_post_screen.dart';
+import '../../features/posts/models/post_model.dart';
+
 final GoRouter appRouter = GoRouter(
   initialLocation: '/login',
   routes: [
+    // Login
     GoRoute(
       path: '/login',
-      builder: (context, state) => const PlaceholderScreen(title: 'Login'),
-    ),
-    GoRoute(
-      path: '/home',
-      builder: (context, state) => const PlaceholderScreen(title: 'Home'),
-    ),
-    GoRoute(
-      path: '/profile',
-      builder: (context, state) => const PlaceholderScreen(title: 'Profile'),
-    ),
-    GoRoute(
-      path: '/notifications',
-      builder: (context, state) => const NotificationsScreen(),
+      builder: (context, state) =>
+          const PlaceholderScreen(titleKey: 'login'),
     ),
 
-    // Conversations list
-    GoRoute(
-      path: '/chat',
-      builder: (context, state) => const ConversationsScreen(),
-    ),
-
-    // Hidden conversations
-    GoRoute(
-      path: '/chat/hidden',
-      builder: (context, state) => const HiddenConversationsScreen(),
-    ),
-
-    // Individual conversation
-    GoRoute(
-      path: '/chat/:conversationId/:otherUserId',
-      builder: (context, state) {
-        final conversationId = int.parse(
-          state.pathParameters['conversationId']!,
-        );
-
-        final otherUserId = int.parse(state.pathParameters['otherUserId']!);
-
-        return ChatDetailsScreen(
-          conversationId: conversationId,
-          otherUserId: otherUserId,
+    // Main application with Bottom Navigation
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigationShell) {
+        return MainNavigationScreen(
+          navigationShell: navigationShell,
         );
       },
+      branches: [
+        // Home
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+  path: '/home',
+  builder: (context, state) => const HomeScreen(),
+),
+          ],
+        ),
+
+        // Browse
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/posts',
+              builder: (context, state) => const PostsScreen(),
+            ),
+          ],
+        ),
+
+        // Chats
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/chat',
+              builder: (context, state) =>
+                  const ConversationsScreen(),
+              routes: [
+                GoRoute(
+                  path: 'hidden',
+                  builder: (context, state) =>
+                      const HiddenConversationsScreen(),
+                ),
+                GoRoute(
+                  path: ':conversationId/:otherUserId',
+                  builder: (context, state) {
+                    final conversationId = int.parse(
+                      state.pathParameters['conversationId']!,
+                    );
+
+                    final otherUserId = int.parse(
+                      state.pathParameters['otherUserId']!,
+                    );
+
+                    return ChatDetailsScreen(
+                      conversationId: conversationId,
+                      otherUserId: otherUserId,
+                    );
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
+
+        // Profile
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/profile',
+              builder: (context, state) =>
+                  const PlaceholderScreen(titleKey: 'profile'),
+            ),
+          ],
+        ),
+      ],
     ),
 
-    GoRoute(path: '/posts', builder: (context, state) => const PostsScreen()),
+    // Notifications
+    GoRoute(
+      path: '/notifications',
+      builder: (context, state) =>
+          const NotificationsScreen(),
+    ),
+
+    // Settings
+    GoRoute(
+      path: '/settings',
+      builder: (context, state) =>
+          const SettingsScreen(),
+    ),
+GoRoute(
+  path: '/create-post',
+  builder: (context, state) {
+    final postType = state.extra as PostType? ?? PostType.lost;
+
+    return CreatePostScreen(initialType: postType);
+  },
+),
   ],
 );
 
-class PlaceholderScreen extends ConsumerWidget {
-  final String title;
+// Main Navigation Screen
+class MainNavigationScreen extends StatelessWidget {
+  final StatefulNavigationShell navigationShell;
 
-  const PlaceholderScreen({super.key, required this.title});
+  const MainNavigationScreen({
+    super.key,
+    required this.navigationShell,
+  });
+
+  void _onDestinationSelected(int index) {
+    navigationShell.goBranch(
+      index,
+      initialLocation: index == navigationShell.currentIndex,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    return Scaffold(
+      body: navigationShell,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: navigationShell.currentIndex,
+        onDestinationSelected: _onDestinationSelected,
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home_rounded),
+            label: l10n.home,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.search_outlined),
+            selectedIcon: const Icon(Icons.search_rounded),
+            label: l10n.browse,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.chat_bubble_outline_rounded),
+            selectedIcon: const Icon(Icons.chat_bubble_rounded),
+            label: l10n.chats,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.person_outline_rounded),
+            selectedIcon: const Icon(Icons.person_rounded),
+            label: l10n.profile,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Placeholder Screens
+class PlaceholderScreen extends ConsumerWidget {
+  final String titleKey;
+
+  const PlaceholderScreen({
+    super.key,
+    required this.titleKey,
+  });
+
+  String _getTitle(AppLocalizations l10n) {
+    switch (titleKey) {
+      case 'login':
+        return l10n.login;
+      case 'home':
+        return l10n.home;
+      case 'profile':
+        return l10n.profile;
+      default:
+        return titleKey;
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context)!;
     final userName = ref.watch(userNameProvider);
 
-    final unreadCount = title == 'Home'
+    final unreadCount = titleKey == 'home'
         ? ref.watch(unreadNotificationsCountProvider)
         : 0;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(title),
+        title: Text(_getTitle(l10n)),
         actions: [
-          if (title == 'Home')
+          IconButton(
+            tooltip: l10n.settingsTooltip,
+            onPressed: () {
+              context.push('/settings');
+            },
+            icon: const Icon(
+              Icons.settings_outlined,
+              size: 26,
+            ),
+          ),
+          if (titleKey == 'home')
             IconButton(
-              tooltip: 'Notifications',
+              tooltip: l10n.notificationsTooltip,
               onPressed: () {
-                context.go('/notifications');
+                context.push('/notifications');
               },
               icon: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  const Icon(Icons.notifications_outlined, size: 28),
+                  const Icon(
+                    Icons.notifications_outlined,
+                    size: 28,
+                  ),
                   if (unreadCount > 0)
                     Positioned(
                       right: -7,
@@ -105,7 +254,9 @@ class PlaceholderScreen extends ConsumerWidget {
                           shape: BoxShape.circle,
                         ),
                         child: Text(
-                          unreadCount > 99 ? '99+' : unreadCount.toString(),
+                          unreadCount > 99
+                              ? '99+'
+                              : unreadCount.toString(),
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: Colors.white,
@@ -124,33 +275,33 @@ class PlaceholderScreen extends ConsumerWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('$title Screen'),
+            Text(_getTitle(l10n)),
             const SizedBox(height: 20),
-            Text('Welcome, $userName'),
+            Text(l10n.welcomeTo(userName)),
             const SizedBox(height: 20),
             ElevatedButton(
               onPressed: () {
                 ref.read(userNameProvider.notifier).toggleName();
               },
-              child: const Text('Change Name'),
+              child: Text(l10n.changeName),
             ),
             ElevatedButton(
               onPressed: () {
                 context.go('/home');
               },
-              child: const Text('Go to Home'),
+              child: Text(l10n.goToHome),
             ),
             ElevatedButton(
               onPressed: () {
-                context.go('/notifications');
+                context.push('/notifications');
               },
-              child: const Text('Notifications'),
+              child: Text(l10n.notifications),
             ),
             ElevatedButton(
               onPressed: () {
                 context.go('/chat');
               },
-              child: const Text('Open Chat'),
+              child: Text(l10n.openChat),
             ),
           ],
         ),

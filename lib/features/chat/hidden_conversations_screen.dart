@@ -1,6 +1,8 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_localizations.dart';
 import 'chat_provider.dart';
 import 'models/conversation_model.dart';
 
@@ -12,7 +14,9 @@ class HiddenConversationsScreen extends ConsumerWidget {
 
     final localDate = date.toLocal();
 
-    return '${localDate.day}/${localDate.month}/${localDate.year}';
+    return '${localDate.day.toString().padLeft(2, '0')}/'
+        '${localDate.month.toString().padLeft(2, '0')}/'
+        '${localDate.year}';
   }
 
   Future<void> _unhideConversation(
@@ -23,6 +27,8 @@ class HiddenConversationsScreen extends ConsumerWidget {
     final userId = ref.read(currentChatUserIdProvider);
 
     if (userId == null) return;
+
+    final l10n = AppLocalizations.of(context)!;
 
     try {
       await ref
@@ -35,13 +41,19 @@ class HiddenConversationsScreen extends ConsumerWidget {
       if (!context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Conversation restored successfully')),
+        SnackBar(
+          content: Text(l10n.conversationRestoredSuccess),
+        ),
       );
     } catch (e) {
       if (!context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not restore conversation: $e')),
+        SnackBar(
+          content: Text(
+            l10n.couldNotRestoreConversation(e.toString()),
+          ),
+        ),
       );
     }
   }
@@ -51,8 +63,15 @@ class HiddenConversationsScreen extends ConsumerWidget {
     WidgetRef ref,
     ConversationModel conversation,
   ) {
+    final l10n = AppLocalizations.of(context)!;
+
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      contentPadding: const EdgeInsetsDirectional.fromSTEB(
+        16,
+        8,
+        16,
+        8,
+      ),
       leading: CircleAvatar(
         radius: 26,
         backgroundColor: Colors.blue.shade100,
@@ -65,27 +84,41 @@ class HiddenConversationsScreen extends ConsumerWidget {
         ),
       ),
       title: Text(
-        'User ${conversation.otherUserId}',
+        l10n.userLabel(conversation.otherUserId),
+        textAlign: TextAlign.start,
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            conversation.lastMessage ?? 'No messages yet',
+            conversation.lastMessage ?? l10n.noMessagesYet,
+            textAlign: TextAlign.start,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 4),
-          Text(
-            _formatDate(conversation.lastMessageAt),
-            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                _formatDate(conversation.lastMessageAt),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Colors.grey.shade600,
+                ),
+              ),
+            ),
           ),
         ],
       ),
       trailing: IconButton(
-        tooltip: 'Restore conversation',
-        icon: const Icon(Icons.unarchive_outlined, color: Colors.blue),
+        tooltip: l10n.restoreConversation,
+        icon: const Icon(
+          Icons.unarchive_outlined,
+          color: Colors.blue,
+        ),
         onPressed: () {
           _unhideConversation(context, ref, conversation);
         },
@@ -96,16 +129,17 @@ class HiddenConversationsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hiddenAsync = ref.watch(hiddenConversationsProvider);
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Hidden Conversations',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          l10n.hiddenConversationsTitle,
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: l10n.messagesRefreshTooltip,
             icon: const Icon(Icons.refresh),
             onPressed: () {
               ref.invalidate(hiddenConversationsProvider);
@@ -114,24 +148,36 @@ class HiddenConversationsScreen extends ConsumerWidget {
         ],
       ),
       body: hiddenAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(
+          child: CircularProgressIndicator(),
+        ),
         error: (error, stackTrace) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline, color: Colors.red, size: 45),
+                const Icon(
+                  Icons.error_outline,
+                  color: Colors.red,
+                  size: 45,
+                ),
                 const SizedBox(height: 12),
-                const Text('Could not load hidden conversations'),
+                Text(
+                  l10n.couldNotLoadHiddenConversations,
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: 8),
-                Text(error.toString(), textAlign: TextAlign.center),
+                Text(
+                  error.toString(),
+                  textAlign: TextAlign.center,
+                ),
                 const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: () {
                     ref.invalidate(hiddenConversationsProvider);
                   },
-                  child: const Text('Try again'),
+                  child: Text(l10n.tryAgain),
                 ),
               ],
             ),
@@ -146,14 +192,22 @@ class HiddenConversationsScreen extends ConsumerWidget {
               },
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                children: const [
-                  SizedBox(height: 150),
-                  Icon(Icons.archive_outlined, size: 65, color: Colors.grey),
-                  SizedBox(height: 16),
+                children: [
+                  const SizedBox(height: 150),
+                  const Icon(
+                    Icons.archive_outlined,
+                    size: 65,
+                    color: Colors.grey,
+                  ),
+                  const SizedBox(height: 16),
                   Center(
                     child: Text(
-                      'No hidden conversations',
-                      style: TextStyle(fontSize: 16, color: Colors.grey),
+                      l10n.noHiddenConversations,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: Colors.grey,
+                      ),
                     ),
                   ),
                 ],

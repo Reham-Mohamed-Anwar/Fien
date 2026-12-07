@@ -1,7 +1,9 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../l10n/app_localizations.dart';
 import 'chat_provider.dart';
 import 'models/conversation_model.dart';
 
@@ -24,6 +26,23 @@ class ConversationsScreen extends ConsumerWidget {
     return '${localDate.day}/${localDate.month}/${localDate.year}';
   }
 
+  String _getLastMessagePreview(
+    ConversationModel conversation,
+    AppLocalizations l10n,
+  ) {
+    final message = conversation.lastMessage;
+
+    if (message == null || message.isEmpty) {
+      return l10n.noMessagesYet;
+    }
+
+    if (message.trim() == 'This message was deleted') {
+      return l10n.deletedMessageLabel;
+    }
+
+    return message;
+  }
+
   Future<void> _hideConversation(
     BuildContext context,
     WidgetRef ref,
@@ -31,6 +50,8 @@ class ConversationsScreen extends ConsumerWidget {
   ) async {
     final userId = ref.read(currentChatUserIdProvider);
     if (userId == null) return;
+
+    final l10n = AppLocalizations.of(context)!;
 
     try {
       await ref
@@ -43,13 +64,15 @@ class ConversationsScreen extends ConsumerWidget {
       if (!context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Conversation hidden successfully')),
+        SnackBar(content: Text(l10n.conversationHiddenSuccess)),
       );
     } catch (e) {
       if (!context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not hide conversation: $e')),
+        SnackBar(
+          content: Text(l10n.couldNotHideConversation(e.toString())),
+        ),
       );
     }
   }
@@ -59,22 +82,25 @@ class ConversationsScreen extends ConsumerWidget {
     WidgetRef ref,
     ConversationModel conversation,
   ) async {
+    final l10n = AppLocalizations.of(context)!;
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Delete conversation?'),
-          content: const Text(
-            'Are you sure you want to delete this conversation?',
-          ),
+          title: Text(l10n.deleteConversationTitle),
+          content: Text(l10n.confirmDeleteConversation),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancelAction),
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Delete', style: TextStyle(color: Colors.red)),
+              child: Text(
+                l10n.deleteAction,
+                style: const TextStyle(color: Colors.red),
+              ),
             ),
           ],
         );
@@ -97,13 +123,15 @@ class ConversationsScreen extends ConsumerWidget {
       if (!context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Conversation deleted successfully')),
+        SnackBar(content: Text(l10n.conversationDeletedSuccess)),
       );
     } catch (e) {
       if (!context.mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not delete conversation: $e')),
+        SnackBar(
+          content: Text(l10n.couldNotDeleteConversation(e.toString())),
+        ),
       );
     }
   }
@@ -113,6 +141,8 @@ class ConversationsScreen extends ConsumerWidget {
     WidgetRef ref,
     ConversationModel conversation,
   ) {
+    final l10n = AppLocalizations.of(context)!;
+
     showModalBottomSheet<void>(
       context: context,
       builder: (sheetContext) {
@@ -121,17 +151,20 @@ class ConversationsScreen extends ConsumerWidget {
             children: [
               ListTile(
                 leading: const Icon(Icons.archive_outlined),
-                title: const Text('Hide conversation'),
+                title: Text(l10n.hideConversation),
                 onTap: () {
                   Navigator.pop(sheetContext);
                   _hideConversation(context, ref, conversation);
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
-                title: const Text(
-                  'Delete conversation',
-                  style: TextStyle(color: Colors.red),
+                leading: const Icon(
+                  Icons.delete_outline,
+                  color: Colors.red,
+                ),
+                title: Text(
+                  l10n.deleteConversation,
+                  style: const TextStyle(color: Colors.red),
                 ),
                 onTap: () {
                   Navigator.pop(sheetContext);
@@ -150,10 +183,16 @@ class ConversationsScreen extends ConsumerWidget {
     WidgetRef ref,
     ConversationModel conversation,
   ) {
+    final l10n = AppLocalizations.of(context)!;
     final hasUnread = conversation.unreadCount > 0;
 
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      contentPadding: const EdgeInsetsDirectional.fromSTEB(
+        16,
+        8,
+        16,
+        8,
+      ),
       leading: CircleAvatar(
         radius: 27,
         backgroundColor: Colors.blue.shade100,
@@ -166,13 +205,15 @@ class ConversationsScreen extends ConsumerWidget {
         ),
       ),
       title: Text(
-        'User ${conversation.otherUserId}',
+        l10n.userLabel(conversation.otherUserId),
+        textAlign: TextAlign.start,
         style: TextStyle(
           fontWeight: hasUnread ? FontWeight.bold : FontWeight.w600,
         ),
       ),
       subtitle: Text(
-        conversation.lastMessage ?? 'No messages yet',
+        _getLastMessagePreview(conversation, l10n),
+        textAlign: TextAlign.start,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
@@ -190,9 +231,16 @@ class ConversationsScreen extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    _formatDate(conversation.lastMessageAt),
-                    style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(
+                      _formatDate(conversation.lastMessageAt),
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   if (hasUnread)
@@ -220,9 +268,12 @@ class ConversationsScreen extends ConsumerWidget {
               ),
             ),
             IconButton(
-              tooltip: 'Conversation options',
+              tooltip: l10n.conversationOptionsTooltip,
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 36, minHeight: 40),
+              constraints: const BoxConstraints(
+                minWidth: 36,
+                minHeight: 40,
+              ),
               icon: const Icon(Icons.more_vert),
               onPressed: () {
                 _showConversationOptions(context, ref, conversation);
@@ -242,24 +293,25 @@ class ConversationsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final conversationsAsync = ref.watch(conversationsProvider);
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Messages',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          l10n.messagesTitle,
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: false,
         actions: [
           IconButton(
-            tooltip: 'Hidden Conversations',
+            tooltip: l10n.hiddenConversationsTooltip,
             icon: const Icon(Icons.archive_outlined),
             onPressed: () {
               context.push('/chat/hidden');
             },
           ),
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: l10n.messagesRefreshTooltip,
             icon: const Icon(Icons.refresh),
             onPressed: () {
               ref.invalidate(conversationsProvider);
@@ -268,18 +320,25 @@ class ConversationsScreen extends ConsumerWidget {
         ],
       ),
       body: conversationsAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const Center(
+          child: CircularProgressIndicator(),
+        ),
         error: (error, stackTrace) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.error_outline, color: Colors.red, size: 45),
+                const Icon(
+                  Icons.error_outline,
+                  color: Colors.red,
+                  size: 45,
+                ),
                 const SizedBox(height: 12),
-                const Text(
-                  'Could not load conversations',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                Text(
+                  l10n.couldNotLoadConversations,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -292,7 +351,7 @@ class ConversationsScreen extends ConsumerWidget {
                   onPressed: () {
                     ref.invalidate(conversationsProvider);
                   },
-                  child: const Text('Try again'),
+                  child: Text(l10n.tryAgain),
                 ),
               ],
             ),
@@ -307,14 +366,22 @@ class ConversationsScreen extends ConsumerWidget {
               },
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                children: const [
-                  SizedBox(height: 150),
-                  Icon(Icons.chat_bubble_outline, size: 65, color: Colors.grey),
-                  SizedBox(height: 16),
+                children: [
+                  const SizedBox(height: 150),
+                  const Icon(
+                    Icons.chat_bubble_outline,
+                    size: 65,
+                    color: Colors.grey,
+                  ),
+                  const SizedBox(height: 16),
                   Center(
                     child: Text(
-                      'No conversations yet',
-                      style: TextStyle(fontSize: 16, color: Colors.grey),
+                      l10n.noConversationsYet,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: Colors.grey,
+                      ),
                     ),
                   ),
                 ],

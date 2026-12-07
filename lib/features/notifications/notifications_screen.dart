@@ -1,6 +1,8 @@
-﻿import 'package:flutter/material.dart';
+﻿
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_localizations.dart';
 import 'models/notification_model.dart';
 import 'notifications_provider.dart';
 
@@ -14,7 +16,6 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 
 class _NotificationsScreenState
     extends ConsumerState<NotificationsScreen> {
-
   @override
   void initState() {
     super.initState();
@@ -49,16 +50,22 @@ class _NotificationsScreenState
 
     try {
       await ref.read(notificationRepositoryProvider).markAsRead(
-        notificationId: notification.id,
-        userId: userId,
-      );
+            notificationId: notification.id,
+            userId: userId,
+          );
 
       ref.invalidate(notificationsProvider);
     } catch (e) {
       if (!mounted) return;
 
+      final l10n = AppLocalizations.of(context)!;
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Failed to update notification: $e')),
+        SnackBar(
+          content: Text(
+            l10n.failedUpdateNotification(e.toString()),
+          ),
+        ),
       );
     }
   }
@@ -66,12 +73,14 @@ class _NotificationsScreenState
   @override
   Widget build(BuildContext context) {
     final notificationsAsync = ref.watch(notificationsProvider);
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notifications'),
+        title: Text(l10n.notificationsTitle),
         actions: [
           IconButton(
+            tooltip: l10n.tryAgain,
             onPressed: _refresh,
             icon: const Icon(Icons.refresh),
           ),
@@ -82,18 +91,24 @@ class _NotificationsScreenState
           child: CircularProgressIndicator(),
         ),
         error: (error, stack) => Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.error_outline, size: 48),
-              const SizedBox(height: 12),
-              const Text('Could not load notifications'),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: _refresh,
-                child: const Text('Try Again'),
-              ),
-            ],
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 48),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.couldNotLoadNotifications,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                ElevatedButton(
+                  onPressed: _refresh,
+                  child: Text(l10n.tryAgain),
+                ),
+              ],
+            ),
           ),
         ),
         data: (notifications) {
@@ -102,15 +117,20 @@ class _NotificationsScreenState
               onRefresh: _refresh,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                children: const [
-                  SizedBox(height: 150),
-                  Icon(
+                children: [
+                  const SizedBox(height: 150),
+                  const Icon(
                     Icons.notifications_none,
                     size: 64,
                     color: Colors.grey,
                   ),
-                  SizedBox(height: 16),
-                  Center(child: Text('No notifications yet')),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: Text(
+                      l10n.noNotificationsYet,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
                 ],
               ),
             );
@@ -122,16 +142,22 @@ class _NotificationsScreenState
           return RefreshIndicator(
             onRefresh: _refresh,
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                16,
+                16,
+                16,
+                16,
+              ),
               children: [
                 if (unreadCount > 0)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsetsDirectional.only(bottom: 12),
                     child: Text(
-                      '$unreadCount unread notifications',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      l10n.unreadNotifications(unreadCount),
+                      textAlign: TextAlign.start,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
                     ),
                   ),
                 ...notifications.map((notification) {
@@ -169,34 +195,63 @@ class _NotificationTile extends StatelessWidget {
     }
   }
 
+  String _getNotificationContent(AppLocalizations l10n) {
+    switch (notification.type) {
+      case NotificationType.newMessage:
+        return l10n.newMessageNotification;
+
+      case NotificationType.aiMatch:
+        return l10n.aiMatchNotification;
+
+      case NotificationType.general:
+        return notification.content;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final date = notification.createdAt?.toLocal();
 
     final dateText = date == null
         ? null
         : '${date.day.toString().padLeft(2, '0')}/'
-          '${date.month.toString().padLeft(2, '0')}/'
-          '${date.year} • '
-          '${date.hour.toString().padLeft(2, '0')}:'
-          '${date.minute.toString().padLeft(2, '0')}';
+            '${date.month.toString().padLeft(2, '0')}/'
+            '${date.year} • '
+            '${date.hour.toString().padLeft(2, '0')}:'
+            '${date.minute.toString().padLeft(2, '0')}';
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsetsDirectional.only(bottom: 10),
       child: ListTile(
         onTap: onTap,
+        contentPadding: const EdgeInsetsDirectional.fromSTEB(
+          16,
+          8,
+          16,
+          8,
+        ),
         leading: CircleAvatar(
           child: Icon(notificationIcon),
         ),
         title: Text(
-          notification.content,
+          _getNotificationContent(l10n),
+          textAlign: TextAlign.start,
           style: TextStyle(
             fontWeight: notification.read
                 ? FontWeight.normal
                 : FontWeight.bold,
           ),
         ),
-        subtitle: dateText == null ? null : Text(dateText),
+        subtitle: dateText == null
+            ? null
+            : Directionality(
+                textDirection: TextDirection.ltr,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(dateText),
+                ),
+              ),
         trailing: notification.read
             ? null
             : const Icon(

@@ -3,13 +3,13 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class ApiClient {
-  static const String dummyBaseUrl = 'https://dummyjson.com';
-  static const String fienBaseUrl = 'http://192.168.1.15:8080';
+  static const String fienBaseUrl = 'http://192.168.1.15:8081';
+
 
   final String baseUrl;
   final http.Client _client;
 
-  ApiClient({this.baseUrl = dummyBaseUrl, http.Client? client})
+  ApiClient({this.baseUrl = fienBaseUrl, http.Client? client})
       : _client = client ?? http.Client();
 
   Map<String, String> get _headers => {

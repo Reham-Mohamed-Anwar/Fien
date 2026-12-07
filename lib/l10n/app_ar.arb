@@ -1,0 +1,198 @@
+
+{
+  "@@locale": "ar",
+  "appName": "F!en",
+  "settings": "الإعدادات",
+  "language": "اللغة",
+  "appearance": "المظهر",
+  "english": "الإنجليزية",
+  "arabic": "العربية",
+  "systemDefault": "حسب إعدادات الجهاز",
+  "light": "فاتح",
+  "dark": "داكن",
+  "save": "حفظ",
+  "cancel": "إلغاء",
+  "home": "الرئيسية",
+  "browse": "تصفح",
+  "chats": "المحادثات",
+  "profile": "الملف الشخصي",
+  "notifications": "الإشعارات",
+  "login": "تسجيل الدخول",
+  "welcome": "مرحبًا",
+  "lost": "مفقود",
+  "found": "معثور عليه",
+  "search": "بحث",
+  "myPosts": "منشوراتي"
+,
+"changeName": "تغيير الاسم",
+"goToHome": "الذهاب للرئيسية",
+"openChat": "فتح المحادثات",
+"welcomeTo": "مرحبًا، {userName}",
+"@welcomeTo": {
+  "placeholders": {
+    "userName": {
+      "type": "String"
+    }
+  }
+},
+"settingsTooltip": "الإعدادات",
+"notificationsTooltip": "الإشعارات",
+"notificationsTitle": "الإشعارات",
+"couldNotLoadNotifications": "تعذر تحميل الإشعارات",
+"tryAgain": "حاول مرة أخرى",
+"noNotificationsYet": "لا توجد إشعارات حتى الآن",
+"unreadNotifications": "{count} إشعارات غير مقروءة",
+"@unreadNotifications": {
+  "placeholders": {
+    "count": {
+      "type": "int"
+    }
+  }
+},
+"failedUpdateNotification": "فشل تحديث الإشعار: {error}",
+"@failedUpdateNotification": {
+  "placeholders": {
+    "error": {
+      "type": "String"
+    }
+  }
+},
+
+"messagesTitle": "الرسائل",
+"hideConversation": "إخفاء المحادثة",
+"deleteConversation": "حذف المحادثة",
+"deleteConversationTitle": "حذف المحادثة؟",
+"confirmDeleteConversation": "هل أنت متأكد أنك تريد حذف هذه المحادثة؟",
+"cancelAction": "إلغاء",
+"deleteAction": "حذف",
+"conversationHiddenSuccess": "تم إخفاء المحادثة بنجاح",
+"conversationDeletedSuccess": "تم حذف المحادثة بنجاح",
+"couldNotHideConversation": "تعذر إخفاء المحادثة: {error}",
+"@couldNotHideConversation": {
+  "placeholders": {
+    "error": {
+      "type": "String"
+    }
+  }
+},
+"couldNotDeleteConversation": "تعذر حذف المحادثة: {error}",
+"@couldNotDeleteConversation": {
+  "placeholders": {
+    "error": {
+      "type": "String"
+    }
+  }
+},
+"conversationOptionsTooltip": "خيارات المحادثة",
+"hiddenConversationsTooltip": "المحادثات المخفية",
+"messagesRefreshTooltip": "تحديث",
+"couldNotLoadConversations": "تعذر تحميل المحادثات",
+"noConversationsYet": "لا توجد محادثات حتى الآن",
+"noMessagesYet": "لا توجد رسائل حتى الآن",
+"userLabel": "المستخدم {id}",
+"@userLabel": {
+  "placeholders": {
+    "id": {
+      "type": "int"
+    }
+  }
+},
+
+"editMessage": "تعديل الرسالة",
+"deleteMessage": "حذف الرسالة",
+"editMessageHint": "أدخل رسالتك الجديدة",
+"saveAction": "حفظ",
+"deleteMessageTitle": "حذف الرسالة؟",
+"confirmDeleteMessage": "سيتم حذف هذه الرسالة من المحادثة.",
+"messageUpdatedSuccess": "تم تعديل الرسالة بنجاح",
+"messageDeletedSuccess": "تم حذف الرسالة بنجاح",
+"couldNotSendMessage": "تعذر إرسال الرسالة: {error}",
+"@couldNotSendMessage": {
+  "placeholders": {
+    "error": {
+      "type": "String"
+    }
+  }
+},
+"couldNotEditMessage": "تعذر تعديل الرسالة: {error}",
+"@couldNotEditMessage": {
+  "placeholders": {
+    "error": {
+      "type": "String"
+    }
+  }
+},
+"couldNotDeleteMessage": "تعذر حذف الرسالة: {error}",
+"@couldNotDeleteMessage": {
+  "placeholders": {
+    "error": {
+      "type": "String"
+    }
+  }
+},
+"messageEditedLabel": "تم التعديل",
+"deletedMessageLabel": "تم حذف هذه الرسالة",
+"chatTitle": "المحادثة",
+"couldNotLoadMessages": "تعذر تحميل الرسائل",
+"noMessagesGreeting": "لا توجد رسائل حتى الآن. ابدأ بالترحيب!",
+"typeMessageHint": "اكتب رسالة...",
+
+"hiddenConversationsTitle": "المحادثات المخفية",
+"restoreConversation": "استعادة المحادثة",
+"conversationRestoredSuccess": "تمت استعادة المحادثة بنجاح",
+"couldNotRestoreConversation": "تعذرت استعادة المحادثة: {error}",
+"@couldNotRestoreConversation": {
+  "placeholders": {
+    "error": {
+      "type": "String"
+    }
+  }
+},
+"couldNotLoadHiddenConversations": "تعذر تحميل المحادثات المخفية",
+"noHiddenConversations": "لا توجد محادثات مخفية",
+"newMessageNotification": "لديك رسالة جديدة",
+"aiMatchNotification": "لديك تطابق محتمل جديد",
+  "all": "الكل",
+  "resultsCount": "{count} نتيجة",
+  "@resultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filters": "الفلاتر",
+  "governorate": "المحافظة",
+  "city": "المدينة",
+  "date": "التاريخ",
+  "category": "التصنيف",
+  "applyFilters": "تطبيق الفلاتر",
+  "clearFilters": "مسح الفلاتر",
+  "noPostsFound": "لا توجد منشورات",
+  "noPostsHint": "جرّب منطقة مختلفة أو قلّل الفلاتر",
+  "couldNotLoadPosts": "تعذر تحميل المنشورات",
+  "loadingPosts": "جارٍ البحث عن المنشورات…",
+  "bags": "الحقائب",
+  "electronics": "الإلكترونيات",
+  "accessories": "الإكسسوارات",
+  "clothing": "الملابس",
+  "booksAndStationery": "الكتب والأدوات المكتبية",
+  "keysAndOthers": "المفاتيح وأغراض أخرى",
+  "identification": "إثبات الهوية",
+  "officialDocuments": "المستندات الرسمية",
+"fromDate": "من",
+"toDate": "إلى",
+"selectDateRange": "اختر الفترة الزمنية",
+"welcomeBack": "أهلاً بعودتك!",
+"homeIntro": "خلينا نساعد المفقودات ترجع لأصحابها.",
+"searchHomeHint": "ابحث عن الأشياء المفقودة أو المعثور عليها...",
+"lostItems": "أشياء مفقودة",
+"foundItems": "أشياء تم العثور عليها",
+"categories": "التصنيفات",
+"recentPosts": "أحدث المنشورات",
+"seeAll": "عرض الكل",
+"createPost": "إنشاء منشور",
+"createLostPost": "فقدت شيئاً",
+"createFoundPost": "وجدت شيئاً",
+"area": "المنطقة"
+}

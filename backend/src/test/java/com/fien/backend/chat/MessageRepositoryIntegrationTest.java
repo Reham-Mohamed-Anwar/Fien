@@ -15,7 +15,8 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
         "spring.datasource.username=sa",
         "spring.datasource.password=",
         "spring.jpa.hibernate.ddl-auto=create-drop",
-        "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect"
+        "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
+"spring.flyway.enabled=false"
 })
 class MessageRepositoryIntegrationTest {
 

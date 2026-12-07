@@ -1,0 +1,201 @@
+
+{
+  "@@locale": "en",
+  "appName": "F!en",
+  "settings": "Settings",
+  "language": "Language",
+  "appearance": "Appearance",
+  "english": "English",
+  "arabic": "Arabic",
+  "systemDefault": "System Default",
+  "light": "Light",
+  "dark": "Dark",
+  "save": "Save",
+  "cancel": "Cancel",
+  "home": "Home",
+  "browse": "Browse",
+  "chats": "Chats",
+  "profile": "Profile",
+  "notifications": "Notifications",
+  "login": "Login",
+  "welcome": "Welcome",
+  "lost": "Lost",
+  "found": "Found",
+  "search": "Search",
+  "myPosts": "My Posts"
+,
+"changeName": "Change Name",
+"goToHome": "Go to Home",
+"openChat": "Open Chat",
+"welcomeTo": "Welcome, {userName}",
+"@welcomeTo": {
+  "placeholders": {
+    "userName": {
+      "type": "String"
+    }
+  }
+},
+"settingsTooltip": "Settings",
+"notificationsTooltip": "Notifications",
+"notificationsTitle": "Notifications",
+"couldNotLoadNotifications": "Could not load notifications",
+"tryAgain": "Try Again",
+"noNotificationsYet": "No notifications yet",
+"unreadNotifications": "{count} unread notifications",
+"@unreadNotifications": {
+  "placeholders": {
+    "count": {
+      "type": "int"
+    }
+  }
+},
+"failedUpdateNotification": "Failed to update notification: {error}",
+"@failedUpdateNotification": {
+  "placeholders": {
+    "error": {
+      "type": "String"
+    }
+  }
+},
+
+"messagesTitle": "Messages",
+"hideConversation": "Hide conversation",
+"deleteConversation": "Delete conversation",
+"deleteConversationTitle": "Delete conversation?",
+"confirmDeleteConversation": "Are you sure you want to delete this conversation?",
+"cancelAction": "Cancel",
+"deleteAction": "Delete",
+"conversationHiddenSuccess": "Conversation hidden successfully",
+"conversationDeletedSuccess": "Conversation deleted successfully",
+"couldNotHideConversation": "Could not hide conversation: {error}",
+"@couldNotHideConversation": {
+  "placeholders": {
+    "error": {
+      "type": "String"
+    }
+  }
+},
+"couldNotDeleteConversation": "Could not delete conversation: {error}",
+"@couldNotDeleteConversation": {
+  "placeholders": {
+    "error": {
+      "type": "String"
+    }
+  }
+},
+"conversationOptionsTooltip": "Conversation options",
+"hiddenConversationsTooltip": "Hidden conversations",
+"messagesRefreshTooltip": "Refresh",
+"couldNotLoadConversations": "Could not load conversations",
+"noConversationsYet": "No conversations yet",
+"noMessagesYet": "No messages yet",
+"userLabel": "User {id}",
+"@userLabel": {
+  "placeholders": {
+    "id": {
+      "type": "int"
+    }
+  }
+},
+
+"editMessage": "Edit message",
+"deleteMessage": "Delete message",
+"editMessageHint": "Enter your new message",
+"saveAction": "Save",
+"deleteMessageTitle": "Delete message?",
+"confirmDeleteMessage": "This message will be deleted from the conversation.",
+"messageUpdatedSuccess": "Message updated successfully",
+"messageDeletedSuccess": "Message deleted successfully",
+"couldNotSendMessage": "Could not send message: {error}",
+"@couldNotSendMessage": {
+  "placeholders": {
+    "error": {
+      "type": "String"
+    }
+  }
+},
+"couldNotEditMessage": "Could not edit message: {error}",
+"@couldNotEditMessage": {
+  "placeholders": {
+    "error": {
+      "type": "String"
+    }
+  }
+},
+"couldNotDeleteMessage": "Could not delete message: {error}",
+"@couldNotDeleteMessage": {
+  "placeholders": {
+    "error": {
+      "type": "String"
+    }
+  }
+},
+"messageEditedLabel": "Edited",
+"deletedMessageLabel": "This message was deleted",
+"chatTitle": "Chat",
+"couldNotLoadMessages": "Could not load messages",
+"noMessagesGreeting": "No messages yet. Say hello!",
+"typeMessageHint": "Type a message...",
+
+"hiddenConversationsTitle": "Hidden Conversations",
+"restoreConversation": "Restore conversation",
+"conversationRestoredSuccess": "Conversation restored successfully",
+"couldNotRestoreConversation": "Could not restore conversation: {error}",
+"@couldNotRestoreConversation": {
+  "placeholders": {
+    "error": {
+      "type": "String"
+    }
+  }
+},
+"couldNotLoadHiddenConversations": "Could not load hidden conversations",
+"noHiddenConversations": "No hidden conversations",
+"newMessageNotification": "You received a new message",
+"aiMatchNotification": "You have a new potential match",
+  "all": "All",
+  "resultsCount": "{count} results",
+  "@resultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filters": "Filters",
+  "governorate": "Governorate",
+  "city": "City",
+  "date": "Date",
+  "category": "Category",
+  "applyFilters": "Apply Filters",
+  "clearFilters": "Clear Filters",
+  "noPostsFound": "No posts found",
+  "noPostsHint": "Try a different area or fewer filters.",
+  "couldNotLoadPosts": "Couldn't load posts",
+  "loadingPosts": "Looking for posts…",
+  "bags": "Bags",
+  "electronics": "Electronics",
+  "accessories": "Accessories",
+  "clothing": "Clothing",
+  "booksAndStationery": "Books & Stationery",
+  "keysAndOthers": "Keys & Others",
+  "identification": "Identification",
+  "officialDocuments": "Official Documents",
+  "fromDate": "From",
+"toDate": "To",
+"selectDateRange": "Select date range",
+"welcomeBack": "Welcome back!",
+"homeIntro": "Let's help lost belongings find their way home.",
+"searchHomeHint": "Search for lost or found items...",
+"lostItems": "Lost Items",
+"foundItems": "Found Items",
+"categories": "Categories",
+"recentPosts": "Recent posts",
+"seeAll": "See All",
+"createPost": "Create Post",
+"createLostPost": "I Lost Something",
+"createFoundPost": "I Found Something",
+"title": "Item title",
+"description": "Item description",
+"requiredField": "This field is required",
+"area": "Area"
+}

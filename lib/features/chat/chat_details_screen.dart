@@ -1,8 +1,10 @@
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/app_localizations.dart';
 import 'chat_provider.dart';
 import 'models/message_model.dart';
 
@@ -17,7 +19,8 @@ class ChatDetailsScreen extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<ChatDetailsScreen> createState() => _ChatDetailsScreenState();
+  ConsumerState<ChatDetailsScreen> createState() =>
+      _ChatDetailsScreenState();
 }
 
 class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
@@ -26,8 +29,9 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
   final ScrollController _scrollController = ScrollController();
 
   bool _sending = false;
-
   Timer? _messagesRefreshTimer;
+
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
 
   @override
   void initState() {
@@ -37,11 +41,16 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
       await _updateLastSeen();
     });
 
-    _messagesRefreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted) return;
+    _messagesRefreshTimer = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) {
+        if (!mounted) return;
 
-      ref.invalidate(conversationMessagesProvider(widget.conversationId));
-    });
+        ref.invalidate(
+          conversationMessagesProvider(widget.conversationId),
+        );
+      },
+    );
   }
 
   @override
@@ -62,7 +71,9 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
           .read(chatRepositoryProvider)
           .updateLastSeen(widget.conversationId, userId);
 
-      ref.invalidate(conversationMessagesProvider(widget.conversationId));
+      ref.invalidate(
+        conversationMessagesProvider(widget.conversationId),
+      );
       ref.invalidate(conversationsProvider);
     } catch (e) {
       debugPrint('Update last seen failed: $e');
@@ -88,7 +99,9 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
 
       _messageController.clear();
 
-      ref.invalidate(conversationMessagesProvider(widget.conversationId));
+      ref.invalidate(
+        conversationMessagesProvider(widget.conversationId),
+      );
       ref.invalidate(conversationsProvider);
 
       await _updateLastSeen();
@@ -103,9 +116,11 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Could not send message: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.couldNotSendMessage(e.toString())),
+        ),
+      );
     } finally {
       if (mounted) {
         setState(() => _sending = false);
@@ -120,30 +135,32 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Edit message'),
+          title: Text(l10n.editMessage),
           content: TextField(
             controller: _editController,
             autofocus: true,
             minLines: 1,
             maxLines: 5,
-            decoration: const InputDecoration(
-              hintText: 'Enter your new message',
-              border: OutlineInputBorder(),
+            textAlign: TextAlign.start,
+            decoration: InputDecoration(
+              hintText: l10n.editMessageHint,
+              border: const OutlineInputBorder(),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancelAction),
             ),
             ElevatedButton(
               onPressed: () {
                 final value = _editController.text.trim();
+
                 if (value.isNotEmpty) {
                   Navigator.pop(dialogContext, value);
                 }
               },
-              child: const Text('Save'),
+              child: Text(l10n.saveAction),
             ),
           ],
         );
@@ -164,18 +181,26 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
             content: newContent,
           );
 
-      ref.invalidate(conversationMessagesProvider(widget.conversationId));
+      ref.invalidate(
+        conversationMessagesProvider(widget.conversationId),
+      );
       ref.invalidate(conversationsProvider);
 
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Message updated successfully')),
+        SnackBar(
+          content: Text(l10n.messageUpdatedSuccess),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Could not edit message: $e')));
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.couldNotEditMessage(e.toString())),
+        ),
+      );
     }
   }
 
@@ -184,18 +209,19 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Delete message?'),
-          content: const Text(
-            'This message will be deleted from the conversation.',
-          ),
+          title: Text(l10n.deleteMessageTitle),
+          content: Text(l10n.confirmDeleteMessage),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
+              child: Text(l10n.cancelAction),
             ),
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Delete', style: TextStyle(color: Colors.red)),
+              child: Text(
+                l10n.deleteAction,
+                style: const TextStyle(color: Colors.red),
+              ),
             ),
           ],
         );
@@ -208,20 +234,30 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
     if (userId == null) return;
 
     try {
-      await ref.read(chatRepositoryProvider).deleteMessage(message.id, userId);
+      await ref
+          .read(chatRepositoryProvider)
+          .deleteMessage(message.id, userId);
 
-      ref.invalidate(conversationMessagesProvider(widget.conversationId));
+      ref.invalidate(
+        conversationMessagesProvider(widget.conversationId),
+      );
       ref.invalidate(conversationsProvider);
 
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Message deleted successfully')),
+        SnackBar(
+          content: Text(l10n.messageDeletedSuccess),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Could not delete message: $e')));
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.couldNotDeleteMessage(e.toString())),
+        ),
+      );
     }
   }
 
@@ -236,17 +272,20 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
             children: [
               ListTile(
                 leading: const Icon(Icons.edit_outlined),
-                title: const Text('Edit message'),
+                title: Text(l10n.editMessage),
                 onTap: () {
                   Navigator.pop(sheetContext);
                   _editMessage(message);
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
-                title: const Text(
-                  'Delete message',
-                  style: TextStyle(color: Colors.red),
+                leading: const Icon(
+                  Icons.delete_outline,
+                  color: Colors.red,
+                ),
+                title: Text(
+                  l10n.deleteMessage,
+                  style: const TextStyle(color: Colors.red),
                 ),
                 onTap: () {
                   Navigator.pop(sheetContext);
@@ -269,11 +308,35 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
         '${localDate.minute.toString().padLeft(2, '0')}';
   }
 
-  Widget _buildMessageBubble(MessageModel message, int currentUserId) {
+  Widget _buildMessageBubble(
+    MessageModel message,
+    int currentUserId,
+  ) {
     final isMine = message.senderId == currentUserId;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final receivedMessageColor = isDark
+        ? const Color(0xFF1D3047)
+        : Colors.grey.shade200;
+
+    final receivedMessageTextColor = isDark
+        ? const Color(0xFFF1F5F9)
+        : Colors.black87;
+
+    final sentMessageColor = isDark
+        ? const Color(0xFF123B5D)
+        : Colors.blue.shade600;
+
+    final secondaryTextColor = isMine
+        ? Colors.white70
+        : isDark
+            ? const Color(0xFF94A3B8)
+            : Colors.grey.shade600;
 
     return Align(
-      alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
+      alignment: isMine
+          ? AlignmentDirectional.centerEnd
+          : AlignmentDirectional.centerStart,
       child: GestureDetector(
         onLongPress: isMine && !message.isDeleted
             ? () => _showMessageOptions(message)
@@ -282,24 +345,39 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
           constraints: BoxConstraints(
             maxWidth: MediaQuery.of(context).size.width * 0.75,
           ),
-          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          margin: const EdgeInsetsDirectional.fromSTEB(
+            12,
+            5,
+            12,
+            5,
+          ),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 14,
+            vertical: 10,
+          ),
           decoration: BoxDecoration(
-            color: isMine ? Colors.blue.shade600 : Colors.grey.shade200,
-            borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(16),
-              topRight: const Radius.circular(16),
-              bottomLeft: Radius.circular(isMine ? 16 : 4),
-              bottomRight: Radius.circular(isMine ? 4 : 16),
+            color: isMine
+                ? sentMessageColor
+                : receivedMessageColor,
+            borderRadius: BorderRadiusDirectional.only(
+              topStart: const Radius.circular(16),
+              topEnd: const Radius.circular(16),
+              bottomStart: Radius.circular(isMine ? 16 : 4),
+              bottomEnd: Radius.circular(isMine ? 4 : 16),
             ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                message.content,
+                message.isDeleted
+                    ? l10n.deletedMessageLabel
+                    : message.content,
+                textAlign: TextAlign.start,
                 style: TextStyle(
-                  color: isMine ? Colors.white : Colors.black87,
+                  color: isMine
+                      ? Colors.white
+                      : receivedMessageTextColor,
                   fontSize: 15,
                   fontStyle: message.isDeleted
                       ? FontStyle.italic
@@ -312,19 +390,22 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
                 children: [
                   if (message.isEdited && !message.isDeleted) ...[
                     Text(
-                      'Edited',
+                      l10n.messageEditedLabel,
                       style: TextStyle(
-                        color: isMine ? Colors.white70 : Colors.grey,
+                        color: secondaryTextColor,
                         fontSize: 10,
                       ),
                     ),
                     const SizedBox(width: 5),
                   ],
-                  Text(
-                    _formatTime(message.sentAt),
-                    style: TextStyle(
-                      color: isMine ? Colors.white70 : Colors.grey.shade600,
-                      fontSize: 10,
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(
+                      _formatTime(message.sentAt),
+                      style: TextStyle(
+                        color: secondaryTextColor,
+                        fontSize: 10,
+                      ),
                     ),
                   ),
                 ],
@@ -341,7 +422,25 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
     final messagesAsync = ref.watch(
       conversationMessagesProvider(widget.conversationId),
     );
+
     final currentUserId = ref.watch(currentChatUserIdProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final inputBackgroundColor = isDark
+        ? const Color(0xFF1D3047)
+        : Colors.grey.shade100;
+
+    final inputTextColor = isDark
+        ? const Color(0xFFF1F5F9)
+        : Colors.black87;
+
+    final inputHintColor = isDark
+        ? const Color(0xFF94A3B8)
+        : Colors.grey.shade600;
+
+    final dividerColor = isDark
+        ? const Color(0xFF30445C)
+        : Colors.grey.shade300;
 
     return Scaffold(
       appBar: AppBar(
@@ -349,10 +448,13 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'User ${widget.otherUserId}',
+              l10n.userLabel(widget.otherUserId),
               style: const TextStyle(fontSize: 17),
             ),
-            const Text('Chat', style: TextStyle(fontSize: 12)),
+            Text(
+              l10n.chatTitle,
+              style: const TextStyle(fontSize: 12),
+            ),
           ],
         ),
       ),
@@ -360,7 +462,9 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
         children: [
           Expanded(
             child: messagesAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(
+                child: CircularProgressIndicator(),
+              ),
               error: (error, stackTrace) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(20),
@@ -373,17 +477,25 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
                         size: 40,
                       ),
                       const SizedBox(height: 10),
-                      const Text('Could not load messages'),
+                      Text(
+                        l10n.couldNotLoadMessages,
+                        textAlign: TextAlign.center,
+                      ),
                       const SizedBox(height: 10),
-                      Text(error.toString(), textAlign: TextAlign.center),
+                      Text(
+                        error.toString(),
+                        textAlign: TextAlign.center,
+                      ),
                       const SizedBox(height: 10),
                       ElevatedButton(
                         onPressed: () {
                           ref.invalidate(
-                            conversationMessagesProvider(widget.conversationId),
+                            conversationMessagesProvider(
+                              widget.conversationId,
+                            ),
                           );
                         },
-                        child: const Text('Try again'),
+                        child: Text(l10n.tryAgain),
                       ),
                     ],
                   ),
@@ -391,10 +503,11 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
               ),
               data: (messages) {
                 if (messages.isEmpty) {
-                  return const Center(
+                  return Center(
                     child: Text(
-                      'No messages yet. Say hello!',
-                      style: TextStyle(color: Colors.grey),
+                      l10n.noMessagesGreeting,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.grey),
                     ),
                   );
                 }
@@ -410,8 +523,11 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
                 return RefreshIndicator(
                   onRefresh: () async {
                     ref.invalidate(
-                      conversationMessagesProvider(widget.conversationId),
+                      conversationMessagesProvider(
+                        widget.conversationId,
+                      ),
                     );
+
                     await ref.read(
                       conversationMessagesProvider(
                         widget.conversationId,
@@ -440,10 +556,17 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
           ),
           SafeArea(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                12,
+                8,
+                12,
+                8,
+              ),
               decoration: BoxDecoration(
                 color: Theme.of(context).scaffoldBackgroundColor,
-                border: Border(top: BorderSide(color: Colors.grey.shade300)),
+                border: Border(
+                  top: BorderSide(color: dividerColor),
+                ),
               ),
               child: Row(
                 children: [
@@ -452,14 +575,24 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
                       controller: _messageController,
                       minLines: 1,
                       maxLines: 5,
+                      textAlign: TextAlign.start,
+                      style: TextStyle(
+                        color: inputTextColor,
+                      ),
                       textCapitalization: TextCapitalization.sentences,
                       decoration: InputDecoration(
-                        hintText: 'Type a message...',
+                        hintText: l10n.typeMessageHint,
+                        hintStyle: TextStyle(
+                          color: inputHintColor,
+                        ),
                         filled: true,
-                        fillColor: Colors.grey.shade100,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
+                        fillColor: inputBackgroundColor,
+                        contentPadding:
+                            const EdgeInsetsDirectional.fromSTEB(
+                          16,
+                          10,
+                          16,
+                          10,
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(24),
