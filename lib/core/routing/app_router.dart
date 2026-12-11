@@ -2,11 +2,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../../features/profile/screens/profile_screen.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/providers/user_provider.dart';
 
 import '../../features/posts/posts_screen.dart';
+import '../../features/auth/auth_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/notifications/notifications_provider.dart';
 
@@ -15,6 +16,7 @@ import '../../features/chat/chat_details_screen.dart';
 import '../../features/chat/hidden_conversations_screen.dart';
 
 import '../../features/settings/settings_screen.dart';
+
 import '../../features/home/home_screen.dart';
 import '../../features/posts/screens/create_post_screen.dart';
 import '../../features/posts/models/post_model.dart';
@@ -26,7 +28,7 @@ final GoRouter appRouter = GoRouter(
     GoRoute(
       path: '/login',
       builder: (context, state) =>
-          const PlaceholderScreen(titleKey: 'login'),
+          const AuthScreen(),
     ),
 
     // Main application with Bottom Navigation
@@ -98,7 +100,7 @@ final GoRouter appRouter = GoRouter(
             GoRoute(
               path: '/profile',
               builder: (context, state) =>
-                  const PlaceholderScreen(titleKey: 'profile'),
+                  const ProfileScreen(),
             ),
           ],
         ),
@@ -279,12 +281,7 @@ class PlaceholderScreen extends ConsumerWidget {
             const SizedBox(height: 20),
             Text(l10n.welcomeTo(userName)),
             const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: () {
-                ref.read(userNameProvider.notifier).toggleName();
-              },
-              child: Text(l10n.changeName),
-            ),
+            
             ElevatedButton(
               onPressed: () {
                 context.go('/home');
@@ -309,3 +306,5 @@ class PlaceholderScreen extends ConsumerWidget {
     );
   }
 }
+
+

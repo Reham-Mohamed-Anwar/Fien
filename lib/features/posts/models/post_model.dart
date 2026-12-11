@@ -34,4 +34,22 @@ class PostModel {
     this.isCompleted = false,
     this.likesCount = 0,
   });
+
+  factory PostModel.fromJson(Map<String, dynamic> json) {
+    return PostModel(
+      id: (json['postId'] as num).toInt(),
+      title: json['title'] as String? ?? '',
+      description: json['description'] as String? ?? '',
+      type: (json['type'] as String).toUpperCase() == 'FOUND'
+          ? PostType.found
+          : PostType.lost,
+      category: json['categoryName'] as String? ?? '',
+      governorate: json['governorate'] as String? ?? '',
+      city: json['city'] as String? ?? '',
+      area: json['street'] as String? ?? '',
+      date: DateTime.parse(json['postDate'] as String),
+      imageUrl: json['imageReference'] as String?,
+      isCompleted: (json['status'] as String?) == 'MATCHED',
+    );
+  }
 }

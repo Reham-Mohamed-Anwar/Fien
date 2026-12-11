@@ -1,3 +1,4 @@
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final userNameProvider =
@@ -12,9 +13,13 @@ class UserNameNotifier extends Notifier<String> {
   }
 
   void updateName(String newName) {
-    state = newName;
+    final name = newName.trim();
+    if (name.isNotEmpty) {
+      state = name;
+    }
   }
-void toggleName() {
-  state = state == 'Reham' ? 'F!en User' : 'Reham';
-}
+
+  void clearName() {
+    state = 'F!en User';
+  }
 }

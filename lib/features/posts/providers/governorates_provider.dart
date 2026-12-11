@@ -1,7 +1,7 @@
-import 'dart:convert';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/providers/api_client_provider.dart';
 
 class Governorate {
   final int id;
@@ -16,7 +16,7 @@ class Governorate {
 
   factory Governorate.fromJson(Map<String, dynamic> json) {
     return Governorate(
-      id: json['id'] as int,
+      id: (json['id'] as num).toInt(),
       nameAr: json['nameAr'] as String,
       nameEn: json['nameEn'] as String,
     );
@@ -27,12 +27,42 @@ class Governorate {
   }
 }
 
+class AdministrativeUnit {
+  final int id;
+  final String nameAr;
+  final String nameEn;
+  final String unitType;
+  final int? parentId;
+
+  const AdministrativeUnit({
+    required this.id,
+    required this.nameAr,
+    required this.nameEn,
+    required this.unitType,
+    this.parentId,
+  });
+
+  factory AdministrativeUnit.fromJson(Map<String, dynamic> json) {
+    return AdministrativeUnit(
+      id: (json['id'] as num).toInt(),
+      nameAr: json['nameAr'] as String,
+      nameEn: json['nameEn'] as String,
+      unitType: json['unitType'] as String,
+      parentId: (json['parentId'] as num?)?.toInt(),
+    );
+  }
+
+  String localizedName(String languageCode) {
+    return languageCode == 'ar' ? nameAr : nameEn;
+  }
+}
+
 final governoratesProvider = FutureProvider<List<Governorate>>((ref) async {
-  final jsonString = await rootBundle.loadString('governorates.json');
+  final api = ref.watch(apiClientProvider);
 
-  final List<dynamic> decoded = jsonDecode(jsonString) as List<dynamic>;
+  final response = await api.getList('/api/locations/governorates');
 
-  final governorates = decoded
+  final governorates = response
       .map(
         (item) => Governorate.fromJson(
           item as Map<String, dynamic>,
@@ -44,3 +74,22 @@ final governoratesProvider = FutureProvider<List<Governorate>>((ref) async {
 
   return governorates;
 });
+
+final administrativeUnitsProvider =
+    FutureProvider.family<List<AdministrativeUnit>, int>(
+  (ref, governorateId) async {
+    final api = ref.watch(apiClientProvider);
+
+    final response = await api.getList(
+      '/api/locations/children/$governorateId',
+    );
+
+    return response
+        .map(
+          (item) => AdministrativeUnit.fromJson(
+            item as Map<String, dynamic>,
+          ),
+        )
+        .toList();
+  },
+);

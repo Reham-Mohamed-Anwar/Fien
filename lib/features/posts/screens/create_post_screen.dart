@@ -8,7 +8,6 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../models/post_model.dart';
-import '../providers/browse_posts_provider.dart';
 import '../providers/governorates_provider.dart';
 
 class CreatePostScreen extends ConsumerStatefulWidget {
@@ -29,23 +28,17 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
 
   late PostType _selectedType;
 
-@override
-void initState() {
-  super.initState();
-  _selectedType = widget.initialType;
-}
-
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _areaController = TextEditingController();
   final _cityController = TextEditingController();
 
   final ImagePicker _imagePicker = ImagePicker();
-
   File? _selectedImage;
 
   String? _selectedCategory;
   Governorate? _selectedGovernorate;
+  AdministrativeUnit? _selectedAdministrativeUnit;
   DateTime? _selectedDate;
 
   final List<String> _categories = [
@@ -60,6 +53,12 @@ void initState() {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _selectedType = widget.initialType;
+  }
+
+  @override
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
@@ -68,46 +67,43 @@ void initState() {
     super.dispose();
   }
 
-  // Pick image from gallery
   Future<void> _pickImage() async {
-  try {
-    final XFile? image = await _imagePicker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 85,
-      maxWidth: 1600,
-    );
+    try {
+      final XFile? image = await _imagePicker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1600,
+      );
 
-    if (image != null && mounted) {
-      setState(() {
-        _selectedImage = File(image.path);
-      });
+      if (image != null && mounted) {
+        setState(() {
+          _selectedImage = File(image.path);
+        });
+      }
+    } catch (e, stackTrace) {
+      debugPrint('IMAGE PICKER ERROR: $e');
+      debugPrintStack(stackTrace: stackTrace);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Image picker error: $e'),
+          duration: const Duration(seconds: 8),
+        ),
+      );
     }
-  } catch (e, stackTrace) {
-    debugPrint('IMAGE PICKER ERROR: $e');
-    debugPrintStack(stackTrace: stackTrace);
-
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Image picker error: $e'),
-        duration: const Duration(seconds: 8),
-      ),
-    );
   }
-}
 
-  // Remove selected image
   void _removeImage() {
     setState(() {
       _selectedImage = null;
     });
   }
 
-  // Publish post locally
+  // Temporary local publishing.
+  // Backend integration will be added in the next step.
   void _submitPost() {
-   
-
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -122,41 +118,18 @@ void initState() {
     }
 
     if (_selectedGovernorate == null ||
+        _selectedAdministrativeUnit == null ||
         _selectedCategory == null) {
       return;
     }
 
-    final existingPosts = ref.read(browsePostsProvider);
-
-    final nextId = existingPosts.fold<int>(
-          0,
-          (currentMax, post) =>
-              post.id > currentMax ? post.id : currentMax,
-        ) +
-        1;
-
-    final newPost = PostModel(
-      id: nextId,
-      title: _titleController.text.trim(),
-      description: _descriptionController.text.trim(),
-      type: _selectedType,
-      category: _selectedCategory!,
-      governorate: _selectedGovernorate!.nameEn,
-      city: _cityController.text.trim(),
-      area: _areaController.text.trim(),
-      date: _selectedDate!,
-      localImagePath: _selectedImage?.path,
-    );
-
-    ref.read(browsePostsProvider.notifier).addPost(newPost);
-
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Post published successfully!'),
+        content: Text(
+          'Location selection is ready. Backend publishing is next.',
+        ),
       ),
     );
-
-    Navigator.of(context).pop();
   }
 
   @override
@@ -165,6 +138,13 @@ void initState() {
     final theme = Theme.of(context);
 
     final governoratesAsync = ref.watch(governoratesProvider);
+
+    final administrativeUnitsAsync = _selectedGovernorate == null
+        ? null
+        : ref.watch(
+            administrativeUnitsProvider(_selectedGovernorate!.id),
+          );
+
     final languageCode =
         Localizations.localeOf(context).languageCode;
 
@@ -293,7 +273,9 @@ void initState() {
                 items: _categories.map((category) {
                   return DropdownMenuItem<String>(
                     value: category,
-                    child: Text(_categoryLabel(l10n, category)),
+                    child: Text(
+                      _categoryLabel(l10n, category),
+                    ),
                   );
                 }).toList(),
                 onChanged: (value) {
@@ -387,7 +369,9 @@ void initState() {
                       child: IconButton.filled(
                         onPressed: _removeImage,
                         tooltip: 'Remove image',
-                        icon: const Icon(Icons.delete_outline_rounded),
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                        ),
                         style: IconButton.styleFrom(
                           backgroundColor: theme.colorScheme.error,
                           foregroundColor: theme.colorScheme.onError,
@@ -425,10 +409,13 @@ void initState() {
                 ),
                 data: (governorates) {
                   return DropdownButtonFormField<Governorate>(
+                    key: const ValueKey('governorate-dropdown'),
                     initialValue: _selectedGovernorate,
                     isExpanded: true,
                     decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.location_city_outlined),
+                      prefixIcon: Icon(
+                        Icons.location_city_outlined,
+                      ),
                     ),
                     hint: Text(l10n.governorate),
                     items: governorates.map((governorate) {
@@ -442,6 +429,8 @@ void initState() {
                     onChanged: (value) {
                       setState(() {
                         _selectedGovernorate = value;
+                        _selectedAdministrativeUnit = null;
+                        _cityController.clear();
                       });
                     },
                     validator: (value) {
@@ -453,25 +442,84 @@ void initState() {
                   );
                 },
               ),
+
               const SizedBox(height: 16),
 
-              // City
+              // City / Administrative Unit
               _FieldLabel(label: l10n.city),
               const SizedBox(height: 8),
 
-              TextFormField(
-                controller: _cityController,
-                decoration: InputDecoration(
-                  hintText: l10n.city,
-                  prefixIcon: const Icon(Icons.place_outlined),
+              if (_selectedGovernorate == null)
+                DropdownButtonFormField<AdministrativeUnit>(
+                  key: const ValueKey('no-governorate'),
+                  initialValue: null,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.place_outlined),
+                    hintText: l10n.city,
+                  ),
+                  items: const [],
+                  onChanged: null,
+                  validator: (value) {
+                    if (value == null) {
+                      return l10n.requiredField;
+                    }
+                    return null;
+                  },
+                )
+              else
+                administrativeUnitsAsync!.when(
+                  loading: () => const LinearProgressIndicator(),
+                  error: (error, stack) => Text(
+                    l10n.couldNotLoadPosts,
+                    style: TextStyle(
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                  data: (units) {
+                    final selectableUnits = units.where((unit) {
+                      final type = unit.unitType.toUpperCase();
+
+                      return type == 'CITY' ||
+                          type == 'MARKAZ' ||
+                          type == 'QISM';
+                    }).toList();
+
+                    return DropdownButtonFormField<AdministrativeUnit>(
+                      key: ValueKey(_selectedGovernorate!.id),
+                      initialValue: _selectedAdministrativeUnit,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(
+                          Icons.place_outlined,
+                        ),
+                        hintText: l10n.city,
+                      ),
+                      items: selectableUnits.map((unit) {
+                        return DropdownMenuItem<AdministrativeUnit>(
+                          value: unit,
+                          child: Text(
+                            unit.localizedName(languageCode),
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedAdministrativeUnit = value;
+                          _cityController.text =
+                              value?.localizedName(languageCode) ?? '';
+                        });
+                      },
+                      validator: (value) {
+                        if (value == null) {
+                          return l10n.requiredField;
+                        }
+                        return null;
+                      },
+                    );
+                  },
                 ),
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return l10n.requiredField;
-                  }
-                  return null;
-                },
-              ),
+
               const SizedBox(height: 16),
 
               // Area
@@ -482,7 +530,9 @@ void initState() {
                 controller: _areaController,
                 decoration: InputDecoration(
                   hintText: l10n.area,
-                  prefixIcon: const Icon(Icons.location_on_outlined),
+                  prefixIcon: const Icon(
+                    Icons.location_on_outlined,
+                  ),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
@@ -527,7 +577,10 @@ void initState() {
     }
   }
 
-  String _categoryLabel(AppLocalizations l10n, String category) {
+  String _categoryLabel(
+    AppLocalizations l10n,
+    String category,
+  ) {
     switch (category) {
       case 'Bags':
         return l10n.bags;
@@ -607,7 +660,9 @@ class _PostTypeCard extends StatelessWidget {
 class _FieldLabel extends StatelessWidget {
   final String label;
 
-  const _FieldLabel({required this.label});
+  const _FieldLabel({
+    required this.label,
+  });
 
   @override
   Widget build(BuildContext context) {

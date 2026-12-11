@@ -1,0 +1,81 @@
+
+package com.fien.backend.post.dto;
+
+import com.fien.backend.post.PostStatus;
+import com.fien.backend.post.PostType;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+public class PostResponse {
+
+    private Long postId;
+    private PostType type;
+    private String title;
+    private String description;
+    private LocalDate postDate;
+
+    private Long categoryId;
+    private String categoryName;
+
+    private Long locationId;
+    private String governorate;
+    private String city;
+    private String street;
+
+    private PostStatus status;
+    private String imageReference;
+
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+
+    public PostResponse(
+            Long postId,
+            PostType type,
+            String title,
+            String description,
+            LocalDate postDate,
+            Long categoryId,
+            String categoryName,
+            Long locationId,
+            String governorate,
+            String city,
+            String street,
+            PostStatus status,
+            String imageReference,
+            LocalDateTime createdAt,
+            LocalDateTime updatedAt) {
+
+        this.postId = postId;
+        this.type = type;
+        this.title = title;
+        this.description = description;
+        this.postDate = postDate;
+        this.categoryId = categoryId;
+        this.categoryName = categoryName;
+        this.locationId = locationId;
+        this.governorate = governorate;
+        this.city = city;
+        this.street = street;
+        this.status = status;
+        this.imageReference = imageReference;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+    }
+
+    public Long getPostId() { return postId; }
+    public PostType getType() { return type; }
+    public String getTitle() { return title; }
+    public String getDescription() { return description; }
+    public LocalDate getPostDate() { return postDate; }
+    public Long getCategoryId() { return categoryId; }
+    public String getCategoryName() { return categoryName; }
+    public Long getLocationId() { return locationId; }
+    public String getGovernorate() { return governorate; }
+    public String getCity() { return city; }
+    public String getStreet() { return street; }
+    public PostStatus getStatus() { return status; }
+    public String getImageReference() { return imageReference; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+}

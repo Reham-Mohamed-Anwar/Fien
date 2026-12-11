@@ -1,18 +1,15 @@
-
+﻿
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import '../../core/network/api_client.dart';
+import '../../core/providers/api_client_provider.dart';
 import 'models/notification_model.dart';
 import 'repositories/notification_repository.dart';
 
-final fienApiClientProvider = Provider<ApiClient>((ref) {
-  final api = ApiClient(baseUrl: ApiClient.fienBaseUrl);
-  ref.onDispose(api.dispose);
-  return api;
-});
+final fienApiClientProvider = Provider<ApiClient>((ref) => ref.watch(apiClientProvider));
 
 final notificationRepositoryProvider =
     Provider<NotificationRepository>((ref) {
@@ -53,3 +50,4 @@ final unreadNotificationsCountProvider = Provider<int>((ref) {
     orElse: () => 0,
   );
 });
+

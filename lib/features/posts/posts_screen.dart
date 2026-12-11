@@ -1,3 +1,4 @@
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -6,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import 'models/post_model.dart';
-import 'providers/browse_posts_provider.dart';
+import 'posts_provider.dart';
 
 class PostsScreen extends ConsumerStatefulWidget {
   const PostsScreen({super.key});
@@ -189,7 +190,6 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
 
                     const SizedBox(height: 20),
 
-                    // Governorate
                     Text(
                       l10n.governorate,
                       style: theme.textTheme.titleSmall,
@@ -219,7 +219,6 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
 
                     const SizedBox(height: 20),
 
-                    // City
                     Text(
                       l10n.city,
                       style: theme.textTheme.titleSmall,
@@ -251,7 +250,6 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
 
                     const SizedBox(height: 20),
 
-                    // Category
                     Text(
                       l10n.category,
                       style: theme.textTheme.titleSmall,
@@ -282,7 +280,6 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
 
                     const SizedBox(height: 20),
 
-                    // Date range
                     Text(
                       l10n.date,
                       style: theme.textTheme.titleSmall,
@@ -340,7 +337,6 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
 
                     const SizedBox(height: 24),
 
-                    // Apply
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton(
@@ -445,104 +441,141 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
-    final posts = ref.watch(browsePostsProvider);
-    final filteredPosts = _filterPosts(posts);
+    final postsAsync = ref.watch(postsProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.browse),
-        actions: [
-          IconButton(
-            tooltip: l10n.filters,
-            onPressed: () => _showFilters(l10n, posts),
-            icon: const Icon(Icons.tune_rounded),
-          ),
-          const SizedBox(width: 8),
-        ],
+    return postsAsync.when(
+      loading: () => Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.browse),
+        ),
+        body: const Center(
+          child: CircularProgressIndicator(),
+        ),
       ),
-      body: CustomScrollView(
-        slivers: [
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-            sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextField(
-                    controller: _searchController,
-                    onChanged: (_) => setState(() {}),
-                    decoration: InputDecoration(
-                      hintText: l10n.search,
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.close_rounded),
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() {});
-                              },
-                            )
-                          : null,
-                    ),
-                  ),
+      error: (error, stackTrace) => Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.browse),
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.cloud_off_rounded,
+                  size: 48,
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Could not load posts.',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () => ref.invalidate(postsProvider),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      data: (posts) {
+        final filteredPosts = _filterPosts(posts);
 
-                  const SizedBox(height: 20),
-
-                  _buildTabs(l10n, theme),
-
-                  const SizedBox(height: 20),
-
-                  Row(
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(l10n.browse),
+            actions: [
+              IconButton(
+                tooltip: l10n.filters,
+                onPressed: () => _showFilters(l10n, posts),
+                icon: const Icon(Icons.tune_rounded),
+              ),
+              const SizedBox(width: 8),
+            ],
+          ),
+          body: CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Text(
-                          l10n.resultsCount(filteredPosts.length),
-                          style: theme.textTheme.titleMedium,
+                      TextField(
+                        controller: _searchController,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          hintText: l10n.search,
+                          prefixIcon: const Icon(Icons.search_rounded),
+                          suffixIcon: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.close_rounded),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() {});
+                                  },
+                                )
+                              : null,
                         ),
                       ),
-                      TextButton.icon(
-                        onPressed: () => _showFilters(l10n, posts),
-                        icon: const Icon(Icons.filter_list_rounded),
-                        label: Text(l10n.filters),
+                      const SizedBox(height: 20),
+                      _buildTabs(l10n, theme),
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              l10n.resultsCount(filteredPosts.length),
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => _showFilters(l10n, posts),
+                            icon: const Icon(Icons.filter_list_rounded),
+                            label: Text(l10n.filters),
+                          ),
+                        ],
                       ),
+                      _buildActiveFilterChips(l10n),
                     ],
                   ),
-
-                  _buildActiveFilterChips(l10n),
-                ],
-              ),
-            ),
-          ),
-
-          if (filteredPosts.isEmpty)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: _buildEmptyState(l10n, theme),
-            )
-          else
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) {
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _PostCard(
-                        post: filteredPosts[index],
-                        categoryLabel: _categoryLabel(
-                          l10n,
-                          filteredPosts[index].category,
-                        ),
-                        l10n: l10n,
-                      ),
-                    );
-                  },
-                  childCount: filteredPosts.length,
                 ),
               ),
-            ),
-        ],
-      ),
+              if (filteredPosts.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: _buildEmptyState(l10n, theme),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _PostCard(
+                            post: filteredPosts[index],
+                            categoryLabel: _categoryLabel(
+                              l10n,
+                              filteredPosts[index].category,
+                            ),
+                            l10n: l10n,
+                          ),
+                        );
+                      },
+                      childCount: filteredPosts.length,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -714,7 +747,6 @@ class _PostCard extends StatelessWidget {
               ],
             ),
 
-            // Post image: local image or backend image URL.
             if (post.localImagePath != null || post.imageUrl != null) ...[
               const SizedBox(height: 14),
               ClipRRect(

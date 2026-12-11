@@ -1,3 +1,4 @@
+
 package com.fien.backend.matching;
 
 import java.util.Optional;
@@ -12,4 +13,7 @@ public interface AIMatchRepository extends JpaRepository<AIMatch, Long> {
             Long lostPostId,
             Long foundPostId
     );
+
+    // Dashboard statistics
+    long countByStatus(MatchStatus status);
 }

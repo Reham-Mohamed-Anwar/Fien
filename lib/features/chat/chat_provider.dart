@@ -4,19 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import '../../core/network/api_client.dart';
+import '../../core/providers/api_client_provider.dart';
 import 'models/conversation_model.dart';
 import 'models/message_model.dart';
 import 'repositories/chat_repository.dart';
 
-// Temporary user ID for testing until authentication is integrated.
-final currentChatUserIdProvider = StateProvider<int?>((ref) => 1);
+// Current authenticated user ID.
+final currentChatUserIdProvider = StateProvider<int?>((ref) => null);
 
 // API Client
-final chatApiClientProvider = Provider<ApiClient>((ref) {
-  final api = ApiClient(baseUrl: ApiClient.fienBaseUrl);
-  ref.onDispose(api.dispose);
-  return api;
-});
+final chatApiClientProvider = Provider<ApiClient>((ref) => ref.watch(apiClientProvider));
 
 // Repository
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
@@ -66,3 +63,4 @@ final conversationMessagesProvider =
 
       return repository.getMessages(conversationId, userId);
     });
+
