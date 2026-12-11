@@ -93,6 +93,41 @@ public class PostService {
                 .toList();
     }
 
+    // Get another user's public posts
+        @Transactional(readOnly = true)
+        public List<PostResponse> getPublicUserPosts(Long userId, PostType type) {
+
+        if (!userRepository.existsById(userId)) {
+                throw new IllegalArgumentException("User not found");
+        }
+
+        List<PostStatus> visibleStatuses = List.of(
+                PostStatus.PUBLISHED,
+                PostStatus.MATCHED
+        );
+
+        List<Post> posts;
+
+        if (type == null) {
+                posts = postRepository
+                        .findAllByOwner_UserIdAndStatusInOrderByCreatedAtDesc(
+                                userId,
+                                visibleStatuses
+                        );
+        } else {
+                posts = postRepository
+                        .findAllByOwner_UserIdAndTypeAndStatusInOrderByCreatedAtDesc(
+                                userId,
+                                type,
+                                visibleStatuses
+                        );
+        }
+
+        return posts.stream()
+                .map(this::toResponse)
+                .toList();
+        }
+
     // Get published and matched posts for Browse
     @Transactional(readOnly = true)
     public List<PostResponse> getBrowsePosts() {

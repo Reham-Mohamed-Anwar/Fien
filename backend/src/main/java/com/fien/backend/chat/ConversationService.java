@@ -1,9 +1,13 @@
 
 package com.fien.backend.chat;
 
+import com.fien.backend.user.NormalUser;
+import com.fien.backend.user.UserRepository;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,17 +19,42 @@ public class ConversationService {
     private final ConversationParticipantRepository participantRepository;
     private final MessageRepository messageRepository;
     private final MessageService messageService;
+    private final UserRepository userRepository;
 
     public ConversationService(
             ConversationRepository conversationRepository,
             ConversationParticipantRepository participantRepository,
             MessageRepository messageRepository,
-            MessageService messageService
+            MessageService messageService,
+            UserRepository userRepository
     ) {
         this.conversationRepository = conversationRepository;
         this.participantRepository = participantRepository;
         this.messageRepository = messageRepository;
         this.messageService = messageService;
+        this.userRepository = userRepository;
+    }
+
+    // Open an existing conversation or create a new one from a public profile
+    @Transactional
+    public Conversation openConversationWithUser(
+            String currentUserEmail,
+            Long targetUserId
+    ) {
+        if (currentUserEmail == null || currentUserEmail.isBlank()) {
+            throw new IllegalArgumentException("Current user is required");
+        }
+
+        NormalUser currentUser = userRepository.findByEmail(
+                currentUserEmail.trim().toLowerCase(Locale.ROOT)
+        ).orElseThrow(() ->
+                new IllegalArgumentException("Current user not found"));
+
+        if (targetUserId == null) {
+            throw new IllegalArgumentException("Target user ID cannot be null");
+        }
+
+        return createConversation(currentUser.getUserId(), targetUserId);
     }
 
     // Create a new conversation or reuse an existing active one
@@ -41,6 +70,21 @@ public class ConversationService {
                     "A user cannot create a conversation with themselves");
         }
 
+        // Lock both users in ascending ID order.
+        // Concurrent requests for the same pair must wait for each other.
+        List<Long> userIds = List.of(
+                Math.min(userOneId, userTwoId),
+                Math.max(userOneId, userTwoId)
+        );
+
+        List<NormalUser> lockedUsers =
+                userRepository.lockUsersByIds(userIds);
+
+        if (lockedUsers.size() != 2) {
+            throw new IllegalArgumentException("One or both users not found");
+        }
+
+        // Search for an existing conversation between these two users
         for (ConversationParticipant participant :
                 participantRepository.findByUserId(userOneId)) {
 
@@ -62,10 +106,17 @@ public class ConversationService {
                 continue;
             }
 
-            // Do not reuse a conversation deleted by either participant
+            // If either participant deleted this conversation,
+            // create a new one instead of restoring the deleted one.
             if (participant.getDeletedAt() != null ||
                     otherParticipant.getDeletedAt() != null) {
                 continue;
+            }
+
+            // Restore visibility for the current user only
+            if (participant.getHiddenAt() != null) {
+                participant.setHiddenAt(null);
+                participantRepository.save(participant);
             }
 
             return conversationRepository.findById(conversationId)
@@ -73,6 +124,7 @@ public class ConversationService {
                             "Conversation not found"));
         }
 
+        // No reusable conversation found: create a new one
         Conversation conversation =
                 conversationRepository.save(new Conversation());
 
@@ -112,11 +164,6 @@ public class ConversationService {
 
         ConversationParticipant participant =
                 getParticipant(conversationId, userId);
-
-        if (participant.getDeletedAt() != null) {
-            throw new IllegalArgumentException(
-                    "Cannot unhide a deleted conversation");
-        }
 
         participant.setHiddenAt(null);
 

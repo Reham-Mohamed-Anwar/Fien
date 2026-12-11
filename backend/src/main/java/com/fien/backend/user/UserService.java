@@ -159,4 +159,23 @@ public class UserService {
                 user.getCreatedAt()
         );
     }
+
+    // Get Another User's Public Profile
+    @Transactional(readOnly = true)
+    public PublicUserProfileResponse getPublicUserProfile(Long userId) {
+
+        NormalUser user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "User not found"
+                ));
+
+        return new PublicUserProfileResponse(
+                user.getUserId(),
+                user.getUserName(),
+                user.getProfileImage(),
+                user.getGovernorate(),
+                user.getCreatedAt()
+        );
+    }
+    
 }

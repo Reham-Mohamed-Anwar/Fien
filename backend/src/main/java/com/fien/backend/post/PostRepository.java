@@ -23,4 +23,18 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     List<Post> findAllByStatusInOrderByCreatedAtDesc(
             List<PostStatus> statuses
     );
+
+        // Get published and matched posts of a specific user
+    List<Post> findAllByOwner_UserIdAndStatusInOrderByCreatedAtDesc(
+            Long userId,
+            List<PostStatus> statuses
+    );
+
+    // Get published and matched posts of a specific user by type
+    List<Post> findAllByOwner_UserIdAndTypeAndStatusInOrderByCreatedAtDesc(
+            Long userId,
+            PostType type,
+            List<PostStatus> statuses
+    );
+
 }

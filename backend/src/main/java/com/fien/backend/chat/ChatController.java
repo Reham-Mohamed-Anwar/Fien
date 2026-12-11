@@ -1,6 +1,15 @@
+
 package com.fien.backend.chat;
 
+import com.fien.backend.user.NormalUser;
+import com.fien.backend.user.UserRepository;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/chat")
@@ -8,148 +17,242 @@ public class ChatController {
 
     private final ConversationService conversationService;
     private final MessageService messageService;
+    private final UserRepository userRepository;
 
     public ChatController(
             ConversationService conversationService,
-            MessageService messageService) {
+            MessageService messageService,
+            UserRepository userRepository) {
         this.conversationService = conversationService;
         this.messageService = messageService;
+        this.userRepository = userRepository;
     }
 
+    // Resolve the authenticated user from the database
+    private Long getCurrentUserId(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new ForbiddenException("Authentication is required");
+        }
+
+        NormalUser user = userRepository.findByEmail(
+                authentication.getName().trim().toLowerCase()
+        ).orElseThrow(() ->
+                new ForbiddenException("Authenticated user not found"));
+
+        return user.getUserId();
+    }
+
+    // Open or create a conversation from another user's public profile
+    @PostMapping("/conversations/with/{targetUserId}")
+    public ResponseEntity<Conversation> openConversationWithUser(
+            @PathVariable Long targetUserId,
+            Authentication authentication) {
+
+        Conversation conversation =
+                conversationService.openConversationWithUser(
+                        authentication.getName(),
+                        targetUserId
+                );
+
+        return ResponseEntity.ok(conversation);
+    }
+
+    // Legacy endpoint: authenticated user must be one of the two users
     @PostMapping("/conversations")
     public Conversation createConversation(
-            @RequestBody CreateConversationRequest request) {
+            @RequestBody CreateConversationRequest request,
+            Authentication authentication) {
+
+        Long currentUserId = getCurrentUserId(authentication);
+
+        Long targetUserId;
+
+        if (currentUserId.equals(request.getUserOneId())) {
+            targetUserId = request.getUserTwoId();
+        } else if (currentUserId.equals(request.getUserTwoId())) {
+            targetUserId = request.getUserOneId();
+        } else {
+            throw new ForbiddenException(
+                    "You can only create a conversation as yourself");
+        }
 
         return conversationService.createConversation(
-                request.getUserOneId(),
-                request.getUserTwoId()
+                currentUserId,
+                targetUserId
         );
     }
 
+    // Send a message as the authenticated user
     @PostMapping("/messages")
     public Message sendMessage(
-            @RequestBody SendMessageRequest request) {
+            @RequestBody SendMessageRequest request,
+            Authentication authentication) {
+
+        Long currentUserId = getCurrentUserId(authentication);
 
         return messageService.createMessage(
                 request.getConversationId(),
-                request.getSenderId(),
+                currentUserId,
                 request.getContent()
         );
     }
-@GetMapping("/conversations/{conversationId}/messages")
-public java.util.List<Message> getConversationMessages(
-        @PathVariable Long conversationId,
-        @RequestParam Long userId) {
 
-    return messageService.getConversationMessages(
-            conversationId,
-            userId
-    );
-}
-@ExceptionHandler(ForbiddenException.class)
-public org.springframework.http.ResponseEntity<String> handleForbidden(
-        ForbiddenException exception) {
+    // Get messages for the authenticated user
+    @GetMapping("/conversations/{conversationId}/messages")
+    public List<Message> getConversationMessages(
+            @PathVariable Long conversationId,
+            Authentication authentication) {
 
-    return org.springframework.http.ResponseEntity
-            .status(org.springframework.http.HttpStatus.FORBIDDEN)
-            .body(exception.getMessage());
-}
-@ExceptionHandler(IllegalArgumentException.class)
-public org.springframework.http.ResponseEntity<String> handleBadRequest(
-        IllegalArgumentException exception) {
+        Long currentUserId = getCurrentUserId(authentication);
 
-    return org.springframework.http.ResponseEntity
-            .status(org.springframework.http.HttpStatus.BAD_REQUEST)
-            .body(exception.getMessage());
-}
-@PostMapping("/conversations/{conversationId}/last-seen")
-public org.springframework.http.ResponseEntity<Void> updateLastSeen(
-        @PathVariable Long conversationId,
-        @RequestParam Long userId) {
+        return messageService.getConversationMessages(
+                conversationId,
+                currentUserId
+        );
+    }
 
-    conversationService.updateLastSeen(conversationId, userId);
+    // Update last seen for the authenticated user
+    @PostMapping("/conversations/{conversationId}/last-seen")
+    public ResponseEntity<Void> updateLastSeen(
+            @PathVariable Long conversationId,
+            Authentication authentication) {
 
-    return org.springframework.http.ResponseEntity.ok().build();
-}
-@GetMapping("/conversations/{conversationId}/unread-count")
-public long getUnreadMessagesCount(
-        @PathVariable Long conversationId,
-        @RequestParam Long userId) {
+        Long currentUserId = getCurrentUserId(authentication);
 
-    return messageService.getUnreadMessagesCount(
-            conversationId,
-            userId
-    );
-}
-@GetMapping("/conversations")
-public java.util.List<ConversationSummaryDTO> getMyConversations(
-        @RequestParam Long userId) {
+        conversationService.updateLastSeen(
+                conversationId,
+                currentUserId
+        );
 
-    return conversationService.getMyConversations(userId);
-}
+        return ResponseEntity.ok().build();
+    }
 
-@PutMapping("/messages/{messageId}")
-public Message editMessage(
-        @PathVariable Long messageId,
-        @RequestParam Long senderId,
-        @RequestBody EditMessageRequest request) {
+    // Get unread messages count
+    @GetMapping("/conversations/{conversationId}/unread-count")
+    public long getUnreadMessagesCount(
+            @PathVariable Long conversationId,
+            Authentication authentication) {
 
-    return messageService.editMessage(
-            messageId,
-            senderId,
-            request.getContent()
-    );
-}
+        Long currentUserId = getCurrentUserId(authentication);
 
-@DeleteMapping("/messages/{messageId}")
-public org.springframework.http.ResponseEntity<Void> deleteMessage(
-        @PathVariable Long messageId,
-        @RequestParam Long senderId) {
+        return messageService.getUnreadMessagesCount(
+                conversationId,
+                currentUserId
+        );
+    }
 
-    messageService.deleteMessage(messageId, senderId);
+    // Get authenticated user's conversations
+    @GetMapping("/conversations")
+    public List<ConversationSummaryDTO> getMyConversations(
+            Authentication authentication) {
 
-    return org.springframework.http.ResponseEntity.noContent().build();
-}
+        Long currentUserId = getCurrentUserId(authentication);
 
-// Hide a conversation
-@PostMapping("/conversations/{conversationId}/hide")
-public org.springframework.http.ResponseEntity<Void> hideConversation(
-        @PathVariable Long conversationId,
-        @RequestParam Long userId) {
+        return conversationService.getMyConversations(currentUserId);
+    }
 
-    conversationService.hideConversation(conversationId, userId);
+    // Edit only the authenticated user's own message
+    @PutMapping("/messages/{messageId}")
+    public Message editMessage(
+            @PathVariable Long messageId,
+            @RequestBody EditMessageRequest request,
+            Authentication authentication) {
 
-    return org.springframework.http.ResponseEntity.noContent().build();
-}
+        Long currentUserId = getCurrentUserId(authentication);
 
-// Unhide a conversation
-@PostMapping("/conversations/{conversationId}/unhide")
-public org.springframework.http.ResponseEntity<Void> unhideConversation(
-        @PathVariable Long conversationId,
-        @RequestParam Long userId) {
+        return messageService.editMessage(
+                messageId,
+                currentUserId,
+                request.getContent()
+        );
+    }
 
-    conversationService.unhideConversation(conversationId, userId);
+    // Delete only the authenticated user's own message
+    @DeleteMapping("/messages/{messageId}")
+    public ResponseEntity<Void> deleteMessage(
+            @PathVariable Long messageId,
+            Authentication authentication) {
 
-    return org.springframework.http.ResponseEntity.noContent().build();
-}
+        Long currentUserId = getCurrentUserId(authentication);
 
-// Delete a conversation for one user
-@DeleteMapping("/conversations/{conversationId}")
-public org.springframework.http.ResponseEntity<Void> deleteConversation(
-        @PathVariable Long conversationId,
-        @RequestParam Long userId) {
+        messageService.deleteMessage(messageId, currentUserId);
 
-    conversationService.deleteConversation(conversationId, userId);
+        return ResponseEntity.noContent().build();
+    }
 
-    return org.springframework.http.ResponseEntity.noContent().build();
-}
+    // Hide a conversation for the authenticated user
+    @PostMapping("/conversations/{conversationId}/hide")
+    public ResponseEntity<Void> hideConversation(
+            @PathVariable Long conversationId,
+            Authentication authentication) {
 
-// Get hidden conversations
-@GetMapping("/hidden-conversations")
-public java.util.List<ConversationSummaryDTO> getHiddenConversations(
-        @RequestParam Long userId) {
+        Long currentUserId = getCurrentUserId(authentication);
 
-    return conversationService.getHiddenConversations(userId);
-}
+        conversationService.hideConversation(
+                conversationId,
+                currentUserId
+        );
 
+        return ResponseEntity.noContent().build();
+    }
+
+    // Unhide a conversation for the authenticated user
+    @PostMapping("/conversations/{conversationId}/unhide")
+    public ResponseEntity<Void> unhideConversation(
+            @PathVariable Long conversationId,
+            Authentication authentication) {
+
+        Long currentUserId = getCurrentUserId(authentication);
+
+        conversationService.unhideConversation(
+                conversationId,
+                currentUserId
+        );
+
+        return ResponseEntity.noContent().build();
+    }
+
+    // Delete a conversation for the authenticated user
+    @DeleteMapping("/conversations/{conversationId}")
+    public ResponseEntity<Void> deleteConversation(
+            @PathVariable Long conversationId,
+            Authentication authentication) {
+
+        Long currentUserId = getCurrentUserId(authentication);
+
+        conversationService.deleteConversation(
+                conversationId,
+                currentUserId
+        );
+
+        return ResponseEntity.noContent().build();
+    }
+
+    // Get hidden conversations for the authenticated user
+    @GetMapping("/hidden-conversations")
+    public List<ConversationSummaryDTO> getHiddenConversations(
+            Authentication authentication) {
+
+        Long currentUserId = getCurrentUserId(authentication);
+
+        return conversationService.getHiddenConversations(currentUserId);
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<String> handleForbidden(
+            ForbiddenException exception) {
+
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
+                .body(exception.getMessage());
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<String> handleBadRequest(
+            IllegalArgumentException exception) {
+
+        return ResponseEntity
+                .badRequest()
+                .body(exception.getMessage());
+    }
 }
