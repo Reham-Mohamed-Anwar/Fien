@@ -70,7 +70,9 @@ public class SecurityConfig {
                     "/api/locations/children/**",
                     "/api/locations/search",
                     "/api/locations/*/hierarchy",
-                    "/api/locations/governorates/*/cities"
+                    "/api/locations/governorates/*/cities",
+                    "/api/locations/governorates/*/cities",
+                    "/api/public/stats/**"
                 ).permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()

@@ -29,4 +29,19 @@ public interface PostRepository extends
     long countByType(PostType type);
 
     long countByStatus(PostStatus status);
+
+    // Website statistics: count posts of one type in one city
+    long countByLocation_CityAndLocation_GovernorateAndTypeAndStatusIn(
+            String city,
+            String governorate,
+            PostType type,
+            List<PostStatus> statuses
+    );
+
+    // Website statistics: the 5 newest posts in one city
+    List<Post> findTop5ByLocation_CityAndLocation_GovernorateAndStatusInOrderByCreatedAtDesc(
+            String city,
+            String governorate,
+            List<PostStatus> statuses
+    );
 }
