@@ -26,4 +26,23 @@ class NotificationRepository {
 
     return NotificationModel.fromJson(response);
   }
+
+  // Submit a response to an AI match.
+  Future<Map<String, dynamic>> respondToMatch({
+    required int matchId,
+    required String response,
+  }) async {
+    if (response != 'CONFIRMED' && response != 'REJECTED') {
+      throw ArgumentError(
+        'Response must be CONFIRMED or REJECTED.',
+      );
+    }
+
+    return _apiClient.post(
+      '/api/matches/$matchId/respond',
+      body: {
+        'response': response,
+      },
+    );
+  }
 }

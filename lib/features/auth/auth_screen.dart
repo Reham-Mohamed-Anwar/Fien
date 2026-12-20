@@ -1,9 +1,11 @@
+﻿
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../shared/providers/user_provider.dart';
 import 'auth_provider.dart';
 import '../chat/chat_provider.dart';
+
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
 
@@ -72,30 +74,38 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           ),
         );
       } else {
-  await repository.login(
-  email: _emailController.text,
-  password: _passwordController.text,
-);
+        await repository.login(
+          email: _emailController.text,
+          password: _passwordController.text,
+        );
 
-final profile = await repository.me();
-final userId = (profile['userId'] as num?)?.toInt();
-final userName = profile['userName']?.toString();
+        final profile = await repository.me();
 
-if (!mounted) return;
+        // debugPrint('PROFILE RESPONSE: $profile');
 
-if (userId == null) {
-  throw Exception('User ID was not returned by the server.');
-}
+        final userId = (profile['userId'] as num?)?.toInt();
 
-ref.read(currentChatUserIdProvider.notifier).state = userId;
+        // debugPrint('CURRENT CHAT USER ID: $userId');
 
-if (userName != null && userName.trim().isNotEmpty) {
-  ref.read(userNameProvider.notifier).updateName(userName);
-}
+        final userName = profile['userName']?.toString();
 
-context.go('/home');
-    }} catch (e) {
+        if (!mounted) return;
+
+        if (userId == null) {
+          throw Exception('User ID was not returned by the server.');
+        }
+
+        ref.read(currentChatUserIdProvider.notifier).state = userId;
+
+        if (userName != null && userName.trim().isNotEmpty) {
+          ref.read(userNameProvider.notifier).updateName(userName);
+        }
+
+        context.go('/home');
+      }
+    } catch (e) {
       if (!mounted) return;
+
       setState(() {
         _error = e.toString().replaceFirst('Exception: ', '');
       });
@@ -107,7 +117,9 @@ context.go('/home');
   }
 
   String? _required(String? value) {
-    if (value == null || value.trim().isEmpty) return 'This field is required';
+    if (value == null || value.trim().isEmpty) {
+      return 'This field is required';
+    }
     return null;
   }
 
@@ -128,7 +140,9 @@ context.go('/home');
                     const Icon(Icons.volunteer_activism, size: 64),
                     const SizedBox(height: 16),
                     Text(
-                      _isRegister ? 'Create your F!en account' : 'Welcome to F!en',
+                      _isRegister
+                          ? 'Create your F!en account'
+                          : 'Welcome to F!en',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
@@ -164,7 +178,9 @@ context.go('/home');
                         if (value == null || value.trim().isEmpty) {
                           return 'Email is required';
                         }
-                        if (!value.contains('@')) return 'Enter a valid email';
+                        if (!value.contains('@')) {
+                          return 'Enter a valid email';
+                        }
                         return null;
                       },
                     ),
@@ -221,7 +237,9 @@ context.go('/home');
                             return 'Date of birth is required';
                           }
                           final date = DateTime.tryParse(value.trim());
-                          if (date == null) return 'Use yyyy-MM-dd format';
+                          if (date == null) {
+                            return 'Use yyyy-MM-dd format';
+                          }
                           return null;
                         },
                       ),
@@ -258,7 +276,9 @@ context.go('/home');
                                   strokeWidth: 2,
                                 ),
                               )
-                            : Text(_isRegister ? 'Create Account' : 'Login'),
+                            : Text(
+                                _isRegister ? 'Create Account' : 'Login',
+                              ),
                       ),
                     ),
                     TextButton(
@@ -274,6 +294,18 @@ context.go('/home');
                             : "Don't have an account? Register",
                       ),
                     ),
+                    if (!_isRegister) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: _loading
+                            ? null
+                            : () => context.push('/admin/login'),
+                        icon: const Icon(
+                          Icons.admin_panel_settings_outlined,
+                        ),
+                        label: const Text('Admin Portal'),
+                      ),
+                    ],
                   ],
                 ),
               ),

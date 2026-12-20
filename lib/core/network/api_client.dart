@@ -1,7 +1,7 @@
 ﻿import 'dart:convert';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:http/http.dart' as http;
-
+import 'dart:io';
 class ApiClient {
 
 
@@ -265,7 +265,46 @@ class ApiClient {
       throw Exception('API Error: $e');
     }
   }
+Future<Map<String, dynamic>> uploadFile(
+  String endpoint, {
+  required File file,
+}) async {
+  try {
+    await _ensureCsrf();
 
+    final request = http.MultipartRequest(
+      'POST',
+      _url(endpoint),
+    );
+
+    request.headers['Accept'] = 'application/json';
+
+    if (_cookies.isNotEmpty) {
+      request.headers['Cookie'] =
+          _cookies.entries.map((e) => '${e.key}=${e.value}').join('; ');
+    }
+
+    if (_csrfToken != null) {
+      request.headers[_csrfHeaderName] = _csrfToken!;
+    }
+
+    request.files.add(
+      await http.MultipartFile.fromPath('file', file.path),
+    );
+
+    final streamedResponse = await _client.send(request);
+    final response = await http.Response.fromStream(streamedResponse);
+
+    _captureCookies(response);
+    _checkResponse(response);
+
+    if (response.body.isEmpty) return {};
+
+    return jsonDecode(response.body) as Map<String, dynamic>;
+  } catch (e) {
+    throw Exception('Image Upload Error: $e');
+  }
+}
   void dispose() {
     _client.close();
   }

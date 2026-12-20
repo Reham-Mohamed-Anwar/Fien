@@ -1,41 +1,62 @@
+
 package com.fien.backend.notification;
 
+import com.fien.backend.user.NormalUser;
+import com.fien.backend.user.UserRepository;
+
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+import java.util.List;
+import java.util.Optional;
 
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import java.util.List;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.setup.MockMvcBuilders.*;
 
 class NotificationControllerTest {
 
     private final NotificationService notificationService =
             mock(NotificationService.class);
 
-    private final MockMvc mockMvc = MockMvcBuilders
-            .standaloneSetup(new NotificationController(notificationService))
-            .build();
+    private final UserRepository userRepository =
+            mock(UserRepository.class);
+
+    private final NormalUser user = mock(NormalUser.class);
+
+    private final MockMvc mockMvc = standaloneSetup(
+            new NotificationController(notificationService, userRepository)
+    ).build();
+
+    private final RequestPostProcessor authenticatedUser = request -> {
+        request.setUserPrincipal(
+                new UsernamePasswordAuthenticationToken(
+                        "user@example.com",
+                        "password",
+                        List.of()
+                )
+        );
+        return request;
+    };
+
+    @BeforeEach
+    void setUp() {
+        when(userRepository.findByEmail("user@example.com"))
+                .thenReturn(Optional.of(user));
+
+        when(user.getUserId()).thenReturn(10L);
+    }
 
     @Test
-    void shouldCreateNotificationThroughApi() throws Exception {
-
-        Notification notification = new Notification();
-        notification.setRecipientUserId(10L);
-        notification.setContent("You received a new message");
-        notification.setType(NotificationType.NEW_MESSAGE);
-
-        when(notificationService.createNotification(
-                10L,
-                "You received a new message",
-                NotificationType.NEW_MESSAGE
-        )).thenReturn(notification);
+    void shouldRejectNotificationCreationThroughApi() throws Exception {
 
         mockMvc.perform(post("/api/notifications")
+                .with(authenticatedUser)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                     {
@@ -44,192 +65,87 @@ class NotificationControllerTest {
                         "type": "NEW_MESSAGE"
                     }
                     """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.recipientUserId").value(10))
-                .andExpect(jsonPath("$.content").value("You received a new message"))
-                .andExpect(jsonPath("$.type").value("NEW_MESSAGE"));
+                .andExpect(status().isForbidden());
 
-        verify(notificationService).createNotification(
-                10L,
-                "You received a new message",
-                NotificationType.NEW_MESSAGE
-        );
+        verify(notificationService, never())
+                .createNotification(anyLong(), anyString(), any());
     }
-@Test
-void shouldGetUserNotificationsThroughApi() throws Exception {
 
-    Notification notification = new Notification();
-    notification.setId(1L);
-    notification.setRecipientUserId(10L);
-    notification.setContent("You received a new message");
-    notification.setType(NotificationType.NEW_MESSAGE);
-    notification.setRead(false);
+    @Test
+    void shouldGetAuthenticatedUserNotifications() throws Exception {
 
-    when(notificationService.getUserNotifications(10L))
-            .thenReturn(List.of(notification));
+        Notification notification = new Notification();
+        notification.setId(1L);
+        notification.setRecipientUserId(10L);
+        notification.setContent("You received a new message");
+        notification.setType(NotificationType.NEW_MESSAGE);
+        notification.setRead(false);
 
-    mockMvc.perform(get("/api/notifications/10"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].id").value(1))
-            .andExpect(jsonPath("$[0].recipientUserId").value(10))
-            .andExpect(jsonPath("$[0].content")
-                    .value("You received a new message"))
-            .andExpect(jsonPath("$[0].type").value("NEW_MESSAGE"))
-            .andExpect(jsonPath("$[0].read").value(false));
+        when(notificationService.getUserNotifications(10L))
+                .thenReturn(List.of(notification));
 
-    verify(notificationService).getUserNotifications(10L);
-}
-@Test
-void shouldMarkNotificationAsReadThroughApi() throws Exception {
+        mockMvc.perform(get("/api/notifications/10")
+                .with(authenticatedUser))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(1))
+                .andExpect(jsonPath("$[0].recipientUserId").value(10))
+                .andExpect(jsonPath("$[0].read").value(false));
 
-    Notification notification = new Notification();
-    notification.setId(1L);
-    notification.setRecipientUserId(10L);
-    notification.setContent("You received a new message");
-    notification.setType(NotificationType.NEW_MESSAGE);
-    notification.setRead(true);
+        verify(notificationService).getUserNotifications(10L);
+    }
 
-    when(notificationService.markAsRead(1L, 10L))
-            .thenReturn(notification);
+    @Test
+    void shouldMarkAuthenticatedUserNotificationAsRead() throws Exception {
 
-    mockMvc.perform(
-            org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                    .patch("/api/notifications/1/read")
-                    .param("userId", "10")
-    )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.id").value(1))
-            .andExpect(jsonPath("$.recipientUserId").value(10))
-            .andExpect(jsonPath("$.read").value(true));
+        Notification notification = new Notification();
+        notification.setId(1L);
+        notification.setRecipientUserId(10L);
+        notification.setRead(true);
 
-    verify(notificationService).markAsRead(1L, 10L);
-}
-@Test
-void shouldReturnNotFoundWhenNotificationDoesNotExist() throws Exception {
+        when(notificationService.markAsRead(1L, 10L))
+                .thenReturn(notification);
 
-    when(notificationService.markAsRead(99L, 10L))
-            .thenThrow(new IllegalArgumentException("Notification not found"));
+        mockMvc.perform(patch("/api/notifications/1/read")
+                .param("userId", "10")
+                .with(authenticatedUser))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.read").value(true));
 
-    mockMvc.perform(
-            org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                    .patch("/api/notifications/99/read")
-                    .param("userId", "10")
-    )
-            .andExpect(status().isNotFound());
+        verify(notificationService).markAsRead(1L, 10L);
+    }
 
-    verify(notificationService).markAsRead(99L, 10L);
-}
+    @Test
+    void shouldRejectAccessToAnotherUsersNotifications() throws Exception {
 
-@Test
-void shouldReturnForbiddenWhenUserDoesNotOwnNotification() throws Exception {
+        mockMvc.perform(get("/api/notifications/20")
+                .with(authenticatedUser))
+                .andExpect(status().isForbidden());
 
-    when(notificationService.markAsRead(1L, 10L))
-            .thenThrow(new IllegalStateException(
-                    "You are not allowed to access this notification"
-            ));
+        verify(notificationService, never())
+                .getUserNotifications(anyLong());
+    }
 
-    mockMvc.perform(
-            org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                    .patch("/api/notifications/1/read")
-                    .param("userId", "10")
-    )
-            .andExpect(status().isForbidden());
+    @Test
+    void shouldRejectMarkingAnotherUsersNotificationAsRead() throws Exception {
 
-    verify(notificationService).markAsRead(1L, 10L);
-}
-@Test
-void shouldReturnBadRequestWhenCreatingNotificationFails() throws Exception {
+        mockMvc.perform(patch("/api/notifications/1/read")
+                .param("userId", "20")
+                .with(authenticatedUser))
+                .andExpect(status().isForbidden());
 
-    when(notificationService.createNotification(
-            10L,
-            "New notification",
-            NotificationType.GENERAL
-    )).thenThrow(new IllegalArgumentException("Content cannot be empty"));
+        verify(notificationService, never())
+                .markAsRead(anyLong(), anyLong());
+    }
 
-    mockMvc.perform(post("/api/notifications")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content("""
-                {
-                    "recipientUserId": 10,
-                    "content": "New notification",
-                    "type": "GENERAL"
-                }
-                """))
-            .andExpect(status().isBadRequest());
+    @Test
+    void shouldRejectUnauthenticatedNotificationRequest() throws Exception {
+
+        mockMvc.perform(get("/api/notifications/10"))
+                .andExpect(status().isUnauthorized());
+
+        verify(notificationService, never())
+                .getUserNotifications(anyLong());
+    }
 }
 
-@Test
-void shouldReturnBadRequestWhenGettingNotificationsFails() throws Exception {
-
-    when(notificationService.getUserNotifications(10L))
-            .thenThrow(new IllegalArgumentException("Invalid user ID"));
-
-    mockMvc.perform(get("/api/notifications/10"))
-            .andExpect(status().isBadRequest());
-}
-
-@Test
-void shouldReturnBadRequestWhenNotificationTypeIsInvalid() throws Exception {
-
-    mockMvc.perform(post("/api/notifications")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content("""
-                {
-                    "recipientUserId": 10,
-                    "content": "New notification",
-                    "type": "INVALID_TYPE"
-                }
-                """))
-            .andExpect(status().isBadRequest());
-}
-@Test
-void shouldRejectBlankNotificationContent() throws Exception {
-
-    mockMvc.perform(post("/api/notifications")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content("""
-                {
-                    "recipientUserId": 10,
-                    "content": "   ",
-                    "type": "GENERAL"
-                }
-                """))
-            .andExpect(status().isBadRequest());
-
-    verifyNoInteractions(notificationService);
-}
-
-@Test
-void shouldRejectNonPositiveRecipientUserId() throws Exception {
-
-    mockMvc.perform(post("/api/notifications")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content("""
-                {
-                    "recipientUserId": -1,
-                    "content": "New notification",
-                    "type": "GENERAL"
-                }
-                """))
-            .andExpect(status().isBadRequest());
-
-    verifyNoInteractions(notificationService);
-}
-
-@Test
-void shouldRejectNullNotificationType() throws Exception {
-
-    mockMvc.perform(post("/api/notifications")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content("""
-                {
-                    "recipientUserId": 10,
-                    "content": "New notification",
-                    "type": null
-                }
-                """))
-            .andExpect(status().isBadRequest());
-
-    verifyNoInteractions(notificationService);
-}
-}

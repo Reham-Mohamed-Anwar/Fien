@@ -1,4 +1,4 @@
-
+﻿
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -6,9 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/providers/api_client_provider.dart';
 import '../../../l10n/app_localizations.dart';
 import '../models/post_model.dart';
+import '../posts_provider.dart';
 import '../providers/governorates_provider.dart';
+import '../models/category_model.dart';
+import '../providers/categories_provider.dart';
 
 class CreatePostScreen extends ConsumerStatefulWidget {
   final PostType initialType;
@@ -36,21 +40,12 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
   final ImagePicker _imagePicker = ImagePicker();
   File? _selectedImage;
 
-  String? _selectedCategory;
+  CategoryModel? _selectedCategory;
   Governorate? _selectedGovernorate;
   AdministrativeUnit? _selectedAdministrativeUnit;
   DateTime? _selectedDate;
 
-  final List<String> _categories = [
-    'Bags',
-    'Electronics',
-    'Accessories',
-    'Clothing',
-    'Books & Stationery',
-    'Keys & Others',
-    'Identification',
-    'Official Documents',
-  ];
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -101,35 +96,113 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
     });
   }
 
-  // Temporary local publishing.
-  // Backend integration will be added in the next step.
-  void _submitPost() {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+  Future<void> _submitPost() async {
+    if (_isSubmitting) return;
 
-    if (_selectedDate == null) {
+    if (!_formKey.currentState!.validate()) return;
+
+    if (_selectedDate == null ||
+        _selectedGovernorate == null ||
+        _selectedAdministrativeUnit == null ||
+        _selectedCategory == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please select a date.'),
+          content: Text('Please complete all required fields.'),
         ),
       );
       return;
     }
 
-    if (_selectedGovernorate == null ||
-        _selectedAdministrativeUnit == null ||
-        _selectedCategory == null) {
-      return;
-    }
+    setState(() => _isSubmitting = true);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Location selection is ready. Backend publishing is next.',
+    try {
+      final api = ref.read(apiClientProvider);
+
+      // Step 1: Upload the image only if the user selected one.
+      // Image is optional.
+      String? imageReference;
+
+      if (_selectedImage != null) {
+        final uploadResponse = await api.uploadFile(
+          '/api/images/upload',
+          file: _selectedImage!,
+        );
+
+        imageReference =
+            uploadResponse['imageReference'] as String?;
+
+        if (imageReference == null ||
+            imageReference.trim().isEmpty) {
+          throw Exception(
+            'The server did not return a valid image reference.',
+          );
+        }
+      }
+
+      // Step 2: Create the location.
+      final locationResponse = await api.post(
+        '/api/locations/post-location',
+        body: {
+          'administrativeUnitId':
+              _selectedAdministrativeUnit!.id,
+          'street': _areaController.text.trim(),
+          'buildingNumber': null,
+          'landmark': null,
+          'latitude': null,
+          'longitude': null,
+        },
+      );
+
+      final locationId = locationResponse['id'];
+
+      if (locationId is! num) {
+        throw Exception(
+          'The server did not return a valid location ID.',
+        );
+      }
+
+      // Step 3: Create the post.
+      // If no image was selected, imageReference remains null.
+      await api.post(
+        '/api/posts',
+        body: {
+          'type': _selectedType == PostType.lost
+              ? 'LOST'
+              : 'FOUND',
+          'title': _titleController.text.trim(),
+          'description': _descriptionController.text.trim(),
+          'postDate':
+              _selectedDate!.toIso8601String().split('T').first,
+          'categoryId': _selectedCategory!.categoryId,
+          'locationId': locationId.toInt(),
+          'imageReference': imageReference,
+        },
+      );
+
+      ref.invalidate(postsProvider);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Post published successfully!'),
+          backgroundColor: Colors.green,
         ),
-      ),
-    );
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to publish post: $e'),
+          duration: const Duration(seconds: 8),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
   }
 
   @override
@@ -138,6 +211,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
     final theme = Theme.of(context);
 
     final governoratesAsync = ref.watch(governoratesProvider);
+    final categoriesAsync = ref.watch(categoriesProvider);
 
     final administrativeUnitsAsync = _selectedGovernorate == null
         ? null
@@ -263,31 +337,45 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
               _FieldLabel(label: l10n.category),
               const SizedBox(height: 8),
 
-              DropdownButtonFormField<String>(
-                initialValue: _selectedCategory,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.category_outlined),
+              categoriesAsync.when(
+                loading: () => const LinearProgressIndicator(),
+                error: (error, stack) => Text(
+                  'Could not load categories: $error',
+                  style: TextStyle(
+                    color: theme.colorScheme.error,
+                  ),
                 ),
-                hint: Text(l10n.category),
-                items: _categories.map((category) {
-                  return DropdownMenuItem<String>(
-                    value: category,
-                    child: Text(
-                      _categoryLabel(l10n, category),
+                data: (categories) {
+                  return DropdownButtonFormField<CategoryModel>(
+                    initialValue: _selectedCategory,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.category_outlined),
                     ),
+                    hint: Text(l10n.category),
+                    items: categories.map((category) {
+                      return DropdownMenuItem<CategoryModel>(
+                        value: category,
+                        child: Text(
+                          _categoryLabel(
+                            l10n,
+                            category.categoryName,
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      setState(() {
+                        _selectedCategory = value;
+                      });
+                    },
+                    validator: (value) {
+                      if (value == null) {
+                        return l10n.requiredField;
+                      }
+                      return null;
+                    },
                   );
-                }).toList(),
-                onChanged: (value) {
-                  setState(() {
-                    _selectedCategory = value;
-                  });
-                },
-                validator: (value) {
-                  if (value == null) {
-                    return l10n.requiredField;
-                  }
-                  return null;
                 },
               ),
               const SizedBox(height: 16),
@@ -307,8 +395,8 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
               ),
               const SizedBox(height: 24),
 
-              // Image
-              _FieldLabel(label: 'Item image'),
+              // Image - Optional
+              _FieldLabel(label: 'Item image (Optional)'),
               const SizedBox(height: 8),
 
               if (_selectedImage == null)
@@ -319,7 +407,8 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                     width: double.infinity,
                     height: 170,
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest
+                      color: theme.colorScheme
+                          .surfaceContainerHighest
                           .withValues(alpha: 0.35),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
@@ -482,6 +571,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
 
                       return type == 'CITY' ||
                           type == 'MARKAZ' ||
+                          type == 'MARKAZ_AND_CITY' ||
                           type == 'QISM';
                     }).toList();
 
@@ -547,9 +637,21 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: _submitPost,
-                  icon: const Icon(Icons.publish_rounded),
-                  label: const Text('Publish Post'),
+                  onPressed: _isSubmitting ? null : _submitPost,
+                  icon: _isSubmitting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Icon(Icons.publish_rounded),
+                  label: Text(
+                    _isSubmitting
+                        ? 'Publishing...'
+                        : 'Publish Post',
+                  ),
                 ),
               ),
               const SizedBox(height: 24),

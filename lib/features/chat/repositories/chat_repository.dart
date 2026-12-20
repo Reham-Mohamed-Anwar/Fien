@@ -1,4 +1,4 @@
-import '../../../core/network/api_client.dart';
+﻿import '../../../core/network/api_client.dart';
 import '../models/conversation_model.dart';
 import '../models/message_model.dart';
 
@@ -7,30 +7,25 @@ class ChatRepository {
 
   ChatRepository(this._api);
 
-  // Get active conversations
-  Future<List<ConversationModel>> getConversations(int userId) async {
-    final result = await _api.getList('/api/chat/conversations?userId=$userId');
+  Future<List<ConversationModel>> getConversations() async {
+    final result = await _api.getList('/api/chat/conversations');
 
     return result
         .map((item) => ConversationModel.fromJson(item as Map<String, dynamic>))
         .toList();
   }
 
-  // Get hidden conversations
-  Future<List<ConversationModel>> getHiddenConversations(int userId) async {
-    final result = await _api.getList(
-      '/api/chat/hidden-conversations?userId=$userId',
-    );
+  Future<List<ConversationModel>> getHiddenConversations() async {
+    final result = await _api.getList('/api/chat/hidden-conversations');
 
     return result
         .map((item) => ConversationModel.fromJson(item as Map<String, dynamic>))
         .toList();
   }
 
-  // Get messages
-  Future<List<MessageModel>> getMessages(int conversationId, int userId) async {
+  Future<List<MessageModel>> getMessages(int conversationId) async {
     final result = await _api.getList(
-      '/api/chat/conversations/$conversationId/messages?userId=$userId',
+      '/api/chat/conversations/$conversationId/messages',
     );
 
     return result
@@ -38,27 +33,22 @@ class ChatRepository {
         .toList();
   }
 
-  // Create conversation
-  Future<int> createConversation(int userOneId, int userTwoId) async {
+  Future<int> createConversation(int targetUserId) async {
     final result = await _api.post(
-      '/api/chat/conversations',
-      body: {'userOneId': userOneId, 'userTwoId': userTwoId},
+      '/api/chat/conversations/with/$targetUserId',
     );
 
     return (result['id'] as num).toInt();
   }
 
-  // Send message
   Future<MessageModel> sendMessage({
     required int conversationId,
-    required int senderId,
     required String content,
   }) async {
     final result = await _api.post(
       '/api/chat/messages',
       body: {
         'conversationId': conversationId,
-        'senderId': senderId,
         'content': content,
       },
     );
@@ -66,56 +56,47 @@ class ChatRepository {
     return MessageModel.fromJson(result);
   }
 
-  // Update last seen
-  Future<void> updateLastSeen(int conversationId, int userId) async {
+  Future<void> updateLastSeen(int conversationId) async {
     await _api.postVoid(
-      '/api/chat/conversations/$conversationId/last-seen?userId=$userId',
+      '/api/chat/conversations/$conversationId/last-seen',
     );
   }
 
-  // Get unread messages count
-
-  Future<int> getUnreadCount(int conversationId, int userId) async {
+  Future<int> getUnreadCount(int conversationId) async {
     return _api.getInt(
-      '/api/chat/conversations/$conversationId/unread-count?userId=$userId',
+      '/api/chat/conversations/$conversationId/unread-count',
     );
   }
 
-  // Edit message
   Future<MessageModel> editMessage({
     required int messageId,
-    required int senderId,
     required String content,
   }) async {
     final result = await _api.put(
-      '/api/chat/messages/$messageId?senderId=$senderId',
+      '/api/chat/messages/$messageId',
       body: {'content': content},
     );
 
     return MessageModel.fromJson(result);
   }
 
-  // Delete message
-  Future<void> deleteMessage(int messageId, int senderId) async {
-    await _api.delete('/api/chat/messages/$messageId?senderId=$senderId');
+  Future<void> deleteMessage(int messageId) async {
+    await _api.delete('/api/chat/messages/$messageId');
   }
 
-  // Hide conversation
-  Future<void> hideConversation(int conversationId, int userId) async {
+  Future<void> hideConversation(int conversationId) async {
     await _api.postVoid(
-      '/api/chat/conversations/$conversationId/hide?userId=$userId',
+      '/api/chat/conversations/$conversationId/hide',
     );
   }
 
-  // Unhide conversation
-  Future<void> unhideConversation(int conversationId, int userId) async {
+  Future<void> unhideConversation(int conversationId) async {
     await _api.postVoid(
-      '/api/chat/conversations/$conversationId/unhide?userId=$userId',
+      '/api/chat/conversations/$conversationId/unhide',
     );
   }
 
-  // Delete conversation
-  Future<void> deleteConversation(int conversationId, int userId) async {
-    await _api.delete('/api/chat/conversations/$conversationId?userId=$userId');
+  Future<void> deleteConversation(int conversationId) async {
+    await _api.delete('/api/chat/conversations/$conversationId');
   }
 }

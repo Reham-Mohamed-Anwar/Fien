@@ -13,10 +13,10 @@ public class Location {
     @Column(name = "locationid", nullable = false)
     private Long id;
 
-    @Column(name = "governorate", nullable = false)
+    @Column(name = "governorate", nullable = false, length = 100)
     private String governorate;
 
-    @Column(name = "city", nullable = false)
+    @Column(name = "city", nullable = false, length = 100)
     private String city;
 
     @Column(name = "street")

@@ -56,7 +56,7 @@ class ConversationsScreen extends ConsumerWidget {
     try {
       await ref
           .read(chatRepositoryProvider)
-          .hideConversation(conversation.conversationId, userId);
+          .hideConversation(conversation.conversationId);
 
       ref.invalidate(conversationsProvider);
       ref.invalidate(hiddenConversationsProvider);
@@ -115,7 +115,7 @@ class ConversationsScreen extends ConsumerWidget {
     try {
       await ref
           .read(chatRepositoryProvider)
-          .deleteConversation(conversation.conversationId, userId);
+          .deleteConversation(conversation.conversationId);
 
       ref.invalidate(conversationsProvider);
       ref.invalidate(hiddenConversationsProvider);
@@ -194,18 +194,20 @@ class ConversationsScreen extends ConsumerWidget {
         8,
       ),
       leading: CircleAvatar(
-        radius: 27,
-        backgroundColor: Colors.blue.shade100,
-        child: Text(
-          conversation.otherUserId.toString(),
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            color: Colors.blue,
-          ),
-        ),
-      ),
-      title: Text(
-        l10n.userLabel(conversation.otherUserId),
+  radius: 27,
+  backgroundColor: Colors.blue.shade100,
+  child: Text(
+    conversation.otherUserName.trim().isNotEmpty
+        ? conversation.otherUserName.trim()[0].toUpperCase()
+        : '?',
+    style: const TextStyle(
+      fontWeight: FontWeight.bold,
+      color: Colors.blue,
+    ),
+  ),
+),
+title: Text(
+  conversation.otherUserName,
         textAlign: TextAlign.start,
         style: TextStyle(
           fontWeight: hasUnread ? FontWeight.bold : FontWeight.w600,

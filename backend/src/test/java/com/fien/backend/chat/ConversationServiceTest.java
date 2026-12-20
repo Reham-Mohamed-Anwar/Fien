@@ -1,6 +1,9 @@
 
 package com.fien.backend.chat;
 
+
+import com.fien.backend.user.UserRepository;
+import com.fien.backend.user.NormalUser;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -8,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 
 class ConversationServiceTest {
 
@@ -20,6 +24,8 @@ class ConversationServiceTest {
     private final MessageRepository messageRepository =
             mock(MessageRepository.class);
 
+    private final UserRepository userRepository = mock(UserRepository.class);
+
     private final MessageService messageService =
             mock(MessageService.class);
 
@@ -27,9 +33,19 @@ class ConversationServiceTest {
             conversationRepository,
             participantRepository,
             messageRepository,
-            messageService
+            messageService,
+            userRepository
     );
 
+
+    @BeforeEach
+    void setUp() {
+        when(userRepository.lockUsersByIds(anyList()))
+                .thenReturn(List.of(
+                        mock(NormalUser.class),
+                        mock(NormalUser.class)
+                ));
+    }
     @Test
     void shouldCreateConversationBetweenTwoUsers() {
 
@@ -61,8 +77,9 @@ class ConversationServiceTest {
                 conversationRepository,
                 participantRepository,
                 messageRepository,
-                messageService
-        );
+                messageService,
+            userRepository
+    );
     }
 
     @Test
@@ -75,8 +92,9 @@ class ConversationServiceTest {
                 conversationRepository,
                 participantRepository,
                 messageRepository,
-                messageService
-        );
+                messageService,
+            userRepository
+    );
     }
 
     @Test
@@ -151,3 +169,4 @@ class ConversationServiceTest {
                 .save(any(ConversationParticipant.class));
     }
 }
+

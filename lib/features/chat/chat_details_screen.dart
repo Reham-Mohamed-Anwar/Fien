@@ -69,7 +69,7 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
     try {
       await ref
           .read(chatRepositoryProvider)
-          .updateLastSeen(widget.conversationId, userId);
+          .updateLastSeen(widget.conversationId);
 
       ref.invalidate(
         conversationMessagesProvider(widget.conversationId),
@@ -93,8 +93,7 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
           .read(chatRepositoryProvider)
           .sendMessage(
             conversationId: widget.conversationId,
-            senderId: userId,
-            content: content,
+              content: content,
           );
 
       _messageController.clear();
@@ -177,8 +176,7 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
           .read(chatRepositoryProvider)
           .editMessage(
             messageId: message.id,
-            senderId: userId,
-            content: newContent,
+              content: newContent,
           );
 
       ref.invalidate(
@@ -236,7 +234,7 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
     try {
       await ref
           .read(chatRepositoryProvider)
-          .deleteMessage(message.id, userId);
+          .deleteMessage(message.id);
 
       ref.invalidate(
         conversationMessagesProvider(widget.conversationId),
@@ -424,6 +422,19 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
     );
 
     final currentUserId = ref.watch(currentChatUserIdProvider);
+final conversationsAsync = ref.watch(conversationsProvider);
+
+final otherUserName = conversationsAsync.maybeWhen(
+  data: (conversations) {
+    for (final conversation in conversations) {
+      if (conversation.conversationId == widget.conversationId) {
+        return conversation.otherUserName;
+      }
+    }
+    return null;
+  },
+  orElse: () => null,
+);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final inputBackgroundColor = isDark
@@ -448,7 +459,7 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              l10n.userLabel(widget.otherUserId),
+              otherUserName ?? l10n.userLabel(widget.otherUserId),
               style: const TextStyle(fontSize: 17),
             ),
             Text(

@@ -2,14 +2,15 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/legacy.dart';
 
+import '../chat/chat_provider.dart';
 import '../../core/network/api_client.dart';
 import '../../core/providers/api_client_provider.dart';
 import 'models/notification_model.dart';
 import 'repositories/notification_repository.dart';
 
-final fienApiClientProvider = Provider<ApiClient>((ref) => ref.watch(apiClientProvider));
+final fienApiClientProvider =
+    Provider<ApiClient>((ref) => ref.watch(apiClientProvider));
 
 final notificationRepositoryProvider =
     Provider<NotificationRepository>((ref) {
@@ -17,23 +18,17 @@ final notificationRepositoryProvider =
   return NotificationRepository(api);
 });
 
-final currentNotificationUserIdProvider =
-    StateProvider<int?>((ref) => 1);
-
 final notificationsProvider =
     FutureProvider<List<NotificationModel>>((ref) async {
-  final userId = ref.watch(currentNotificationUserIdProvider);
+  final userId = ref.watch(currentChatUserIdProvider);
 
   if (userId == null) return [];
 
   final repository = ref.watch(notificationRepositoryProvider);
 
-  // Refresh notifications automatically every 15 seconds.
   final timer = Timer.periodic(
     const Duration(seconds: 15),
-    (_) {
-      ref.invalidateSelf();
-    },
+    (_) => ref.invalidateSelf(),
   );
 
   ref.onDispose(timer.cancel);
@@ -41,7 +36,6 @@ final notificationsProvider =
   return repository.getNotifications(userId);
 });
 
-// Count unread notifications.
 final unreadNotificationsCountProvider = Provider<int>((ref) {
   final notifications = ref.watch(notificationsProvider);
 
@@ -50,4 +44,3 @@ final unreadNotificationsCountProvider = Provider<int>((ref) {
     orElse: () => 0,
   );
 });
-

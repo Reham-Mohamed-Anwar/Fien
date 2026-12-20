@@ -183,4 +183,26 @@ void shouldRejectNullUserIdWhenGettingNotifications() {
     verify(notificationRepository, never())
             .findByRecipientUserIdOrderByCreatedAtDesc(any());
 }
+
+    @Test
+    void shouldCreateNotificationLinkedToPostAndMatch() {
+
+        Notification notification = service.createNotification(
+                10L,
+                20L,
+                30L,
+                "A possible match was found",
+                NotificationType.AI_MATCH
+        );
+
+        assertEquals(10L, notification.getRecipientUserId());
+        assertEquals(20L, notification.getPostId());
+        assertEquals(30L, notification.getMatchId());
+        assertEquals("A possible match was found", notification.getContent());
+        assertEquals(NotificationType.AI_MATCH, notification.getType());
+        assertFalse(notification.isRead());
+        assertNotNull(notification.getCreatedAt());
+
+        verify(notificationRepository).save(notification);
+    }
 }

@@ -1,7 +1,7 @@
 ﻿
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../chat/chat_provider.dart';
 import '../../l10n/app_localizations.dart';
 import 'models/notification_model.dart';
 import 'notifications_provider.dart';
@@ -16,21 +16,7 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 
 class _NotificationsScreenState
     extends ConsumerState<NotificationsScreen> {
-  @override
-  void initState() {
-    super.initState();
-
-    // TEMPORARY TEST USER ID.
-    // Replace with authenticated user ID later.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-
-      if (ref.read(currentNotificationUserIdProvider) == null) {
-        ref.read(currentNotificationUserIdProvider.notifier).state = 1;
-      }
-    });
-  }
-
+  
   Future<void> _refresh() async {
     ref.invalidate(notificationsProvider);
 
@@ -44,7 +30,7 @@ class _NotificationsScreenState
   Future<void> _markAsRead(NotificationModel notification) async {
     if (notification.read) return;
 
-    final userId = ref.read(currentNotificationUserIdProvider);
+    final userId = ref.read(currentChatUserIdProvider);
 
     if (userId == null) return;
 

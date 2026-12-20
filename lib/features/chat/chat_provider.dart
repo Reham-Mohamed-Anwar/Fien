@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
@@ -9,11 +9,13 @@ import 'models/conversation_model.dart';
 import 'models/message_model.dart';
 import 'repositories/chat_repository.dart';
 
-// Current authenticated user ID.
+// Current authenticated user ID (used by the UI).
 final currentChatUserIdProvider = StateProvider<int?>((ref) => null);
 
 // API Client
-final chatApiClientProvider = Provider<ApiClient>((ref) => ref.watch(apiClientProvider));
+final chatApiClientProvider = Provider<ApiClient>(
+  (ref) => ref.watch(apiClientProvider),
+);
 
 // Repository
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
@@ -36,7 +38,7 @@ final conversationsProvider = FutureProvider<List<ConversationModel>>((
 
   ref.onDispose(refreshTimer.cancel);
 
-  return repository.getConversations(userId);
+  return repository.getConversations();
 });
 
 // Hidden conversations
@@ -49,7 +51,7 @@ final hiddenConversationsProvider = FutureProvider<List<ConversationModel>>((
 
   final repository = ref.watch(chatRepositoryProvider);
 
-  return repository.getHiddenConversations(userId);
+  return repository.getHiddenConversations();
 });
 
 // Messages for a conversation
@@ -61,6 +63,5 @@ final conversationMessagesProvider =
 
       final repository = ref.watch(chatRepositoryProvider);
 
-      return repository.getMessages(conversationId, userId);
+      return repository.getMessages(conversationId);
     });
-

@@ -4,6 +4,10 @@ package com.fien.backend.chat;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+
+import com.fien.backend.user.NormalUser;
+import com.fien.backend.user.UserRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,17 +19,42 @@ public class ConversationService {
     private final ConversationParticipantRepository participantRepository;
     private final MessageRepository messageRepository;
     private final MessageService messageService;
+    private final UserRepository userRepository;
 
     public ConversationService(
             ConversationRepository conversationRepository,
             ConversationParticipantRepository participantRepository,
             MessageRepository messageRepository,
-            MessageService messageService
+            MessageService messageService,
+            UserRepository userRepository
     ) {
         this.conversationRepository = conversationRepository;
         this.participantRepository = participantRepository;
         this.messageRepository = messageRepository;
         this.messageService = messageService;
+        this.userRepository = userRepository;
+    }
+
+    // Open an existing conversation or create a new one from a public profile
+    @Transactional
+    public Conversation openConversationWithUser(
+            String currentUserEmail,
+            Long targetUserId
+    ) {
+        if (currentUserEmail == null || currentUserEmail.isBlank()) {
+            throw new IllegalArgumentException("Current user is required");
+        }
+
+        NormalUser currentUser = userRepository.findByEmail(
+                currentUserEmail.trim().toLowerCase(Locale.ROOT)
+        ).orElseThrow(() ->
+                new IllegalArgumentException("Current user not found"));
+
+        if (targetUserId == null) {
+            throw new IllegalArgumentException("Target user ID cannot be null");
+        }
+
+        return createConversation(currentUser.getUserId(), targetUserId);
     }
 
     // Create a new conversation or reuse an existing active one
@@ -39,6 +68,17 @@ public class ConversationService {
         if (userOneId.equals(userTwoId)) {
             throw new IllegalArgumentException(
                     "A user cannot create a conversation with themselves");
+        }
+
+        List<Long> userIds = List.of(
+                Math.min(userOneId, userTwoId),
+                Math.max(userOneId, userTwoId)
+        );
+
+        List<NormalUser> lockedUsers = userRepository.lockUsersByIds(userIds);
+
+        if (lockedUsers.size() != 2) {
+            throw new IllegalArgumentException("One or both users not found");
         }
 
         for (ConversationParticipant participant :
@@ -68,9 +108,15 @@ public class ConversationService {
                 continue;
             }
 
+            // Restore visibility for the current user only
+            if (participant.getHiddenAt() != null) {
+                participant.setHiddenAt(null);
+                participantRepository.save(participant);
+            }
+
             return conversationRepository.findById(conversationId)
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "Conversation not found"));
+                    .orElseThrow(() ->
+                            new IllegalArgumentException("Conversation not found"));
         }
 
         Conversation conversation =
@@ -262,6 +308,12 @@ public class ConversationService {
             return null;
         }
 
+        NormalUser otherUser = userRepository.findById(otherUserId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Other user not found"));
+
+        String otherUserName = otherUser.getUserName();
+
         Message lastMessage =
                 messageRepository.findFirstByConversationIdOrderBySentAtDesc(
                         conversationId);
@@ -272,6 +324,7 @@ public class ConversationService {
         return new ConversationSummaryDTO(
                 conversationId,
                 otherUserId,
+                otherUserName,
                 lastMessage != null ? lastMessage.getContent() : null,
                 lastMessage != null ? lastMessage.getSentAt() : null,
                 unreadCount

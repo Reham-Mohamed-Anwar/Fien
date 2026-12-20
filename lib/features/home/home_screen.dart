@@ -1,4 +1,4 @@
-
+﻿
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,7 +8,7 @@ import '../../l10n/app_localizations.dart';
 import '../../shared/providers/user_provider.dart';
 import '../notifications/notifications_provider.dart';
 import '../posts/models/post_model.dart';
-import '../posts/providers/browse_posts_provider.dart';
+import '../posts/posts_provider.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -20,7 +20,8 @@ class HomeScreen extends ConsumerWidget {
     final isDark = theme.brightness == Brightness.dark;
 
     final userName = ref.watch(userNameProvider);
-    final posts = ref.watch(browsePostsProvider)
+    final postsAsync = ref.watch(postsProvider);
+    final posts = (postsAsync.asData?.value ?? <PostModel>[])
         .where((post) => !post.isCompleted)
         .toList()
       ..sort((a, b) => b.date.compareTo(a.date));
@@ -220,7 +221,26 @@ class HomeScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 14),
 
-                  if (posts.isEmpty)
+                  if (postsAsync.isLoading && !postsAsync.hasValue)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(24),
+                        child: CircularProgressIndicator(),
+                      ),
+                    )
+                  else if (postsAsync.hasError && !postsAsync.hasValue)
+                    Column(
+                      children: [
+                        const _EmptyPostsMessage(
+                          message: 'Could not load posts.',
+                        ),
+                        TextButton(
+                          onPressed: () => ref.invalidate(postsProvider),
+                          child: const Text('Retry'),
+                        ),
+                      ],
+                    )
+                  else if (posts.isEmpty)
                     _EmptyPostsMessage(
                       message: l10n.noPostsFound,
                     )
@@ -553,3 +573,6 @@ class _EmptyPostsMessage extends StatelessWidget {
     );
   }
 }
+
+
+

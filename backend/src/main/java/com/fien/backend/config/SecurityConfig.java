@@ -1,3 +1,4 @@
+
 package com.fien.backend.config;
 
 import com.fien.backend.admin.AdminAuthenticationProvider;
@@ -5,6 +6,7 @@ import com.fien.backend.user.CustomUserDetailsService;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -72,7 +74,21 @@ public class SecurityConfig {
                     "/api/locations/*/hierarchy",
                     "/api/locations/governorates/*/cities"
                 ).permitAll()
+.requestMatchers(HttpMethod.GET, "/uploads/posts/**").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
+
+                // Administrative location creation: Admin only
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/locations"
+                ).hasRole("ADMIN")
+
+                // Post location creation: authenticated users
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/locations/post-location"
+                ).authenticated()
+
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form.disable())

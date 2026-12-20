@@ -32,6 +32,7 @@ class NotificationModel {
   final int id;
   final int recipientUserId;
   final int? postId;
+  final int? matchId;
   final NotificationType type;
   final String content;
   final bool read;
@@ -41,6 +42,7 @@ class NotificationModel {
     required this.id,
     required this.recipientUserId,
     this.postId,
+    this.matchId,
     required this.type,
     required this.content,
     required this.read,
@@ -52,6 +54,7 @@ class NotificationModel {
       id: (json['id'] as num).toInt(),
       recipientUserId: (json['recipientUserId'] as num).toInt(),
       postId: (json['postId'] as num?)?.toInt(),
+      matchId: (json['matchId'] as num?)?.toInt(),
       type: NotificationType.fromJson(json['type'] as String),
       content: json['content'] as String,
       read: json['read'] as bool,

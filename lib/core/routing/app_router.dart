@@ -1,8 +1,11 @@
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../features/profile/screens/profile_screen.dart';
+import '../../features/posts/my_posts_screen.dart';
+import '../../features/profile/screens/public_user_profile_screen.dart';
+
 import '../../l10n/app_localizations.dart';
 import '../../shared/providers/user_provider.dart';
 
@@ -18,6 +21,8 @@ import '../../features/chat/hidden_conversations_screen.dart';
 import '../../features/settings/settings_screen.dart';
 
 import '../../features/home/home_screen.dart';
+import '../../features/admin/screens/admin_login_screen.dart';
+import '../../features/admin/screens/admin_dashboard_screen.dart';
 import '../../features/posts/screens/create_post_screen.dart';
 import '../../features/posts/models/post_model.dart';
 
@@ -25,27 +30,42 @@ final GoRouter appRouter = GoRouter(
   initialLocation: '/login',
   routes: [
     // Login
+    GoRoute(path: '/login', builder: (context, state) => const AuthScreen()),
+
+    // Public User Profile
     GoRoute(
-      path: '/login',
-      builder: (context, state) =>
-          const AuthScreen(),
+      path: '/users/:userId',
+      builder: (context, state) {
+        final userId = int.parse(state.pathParameters['userId']!);
+
+        return PublicUserProfileScreen(userId: userId);
+      },
+    ),
+
+    // Admin
+    GoRoute(
+      path: '/admin/login',
+      builder: (context, state) => const AdminLoginScreen(),
+    ),
+
+    GoRoute(
+      path: '/admin/dashboard',
+      builder: (context, state) => const AdminDashboardScreen(),
     ),
 
     // Main application with Bottom Navigation
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {
-        return MainNavigationScreen(
-          navigationShell: navigationShell,
-        );
+        return MainNavigationScreen(navigationShell: navigationShell);
       },
       branches: [
         // Home
         StatefulShellBranch(
           routes: [
             GoRoute(
-  path: '/home',
-  builder: (context, state) => const HomeScreen(),
-),
+              path: '/home',
+              builder: (context, state) => const HomeScreen(),
+            ),
           ],
         ),
 
@@ -64,8 +84,7 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/chat',
-              builder: (context, state) =>
-                  const ConversationsScreen(),
+              builder: (context, state) => const ConversationsScreen(),
               routes: [
                 GoRoute(
                   path: 'hidden',
@@ -94,13 +113,18 @@ final GoRouter appRouter = GoRouter(
           ],
         ),
 
-        // Profile
+        // Private Profile
         StatefulShellBranch(
           routes: [
             GoRoute(
               path: '/profile',
-              builder: (context, state) =>
-                  const ProfileScreen(),
+              builder: (context, state) => const ProfileScreen(),
+              routes: [
+                GoRoute(
+                  path: 'my-posts',
+                  builder: (context, state) => const MyPostsScreen(),
+                ),
+              ],
             ),
           ],
         ),
@@ -110,24 +134,24 @@ final GoRouter appRouter = GoRouter(
     // Notifications
     GoRoute(
       path: '/notifications',
-      builder: (context, state) =>
-          const NotificationsScreen(),
+      builder: (context, state) => const NotificationsScreen(),
     ),
 
     // Settings
     GoRoute(
       path: '/settings',
-      builder: (context, state) =>
-          const SettingsScreen(),
+      builder: (context, state) => const SettingsScreen(),
     ),
-GoRoute(
-  path: '/create-post',
-  builder: (context, state) {
-    final postType = state.extra as PostType? ?? PostType.lost;
 
-    return CreatePostScreen(initialType: postType);
-  },
-),
+    // Create Post
+    GoRoute(
+      path: '/create-post',
+      builder: (context, state) {
+        final postType = state.extra as PostType? ?? PostType.lost;
+
+        return CreatePostScreen(initialType: postType);
+      },
+    ),
   ],
 );
 
@@ -135,10 +159,7 @@ GoRoute(
 class MainNavigationScreen extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
 
-  const MainNavigationScreen({
-    super.key,
-    required this.navigationShell,
-  });
+  const MainNavigationScreen({super.key, required this.navigationShell});
 
   void _onDestinationSelected(int index) {
     navigationShell.goBranch(
@@ -187,10 +208,7 @@ class MainNavigationScreen extends StatelessWidget {
 class PlaceholderScreen extends ConsumerWidget {
   final String titleKey;
 
-  const PlaceholderScreen({
-    super.key,
-    required this.titleKey,
-  });
+  const PlaceholderScreen({super.key, required this.titleKey});
 
   String _getTitle(AppLocalizations l10n) {
     switch (titleKey) {
@@ -223,10 +241,7 @@ class PlaceholderScreen extends ConsumerWidget {
             onPressed: () {
               context.push('/settings');
             },
-            icon: const Icon(
-              Icons.settings_outlined,
-              size: 26,
-            ),
+            icon: const Icon(Icons.settings_outlined, size: 26),
           ),
           if (titleKey == 'home')
             IconButton(
@@ -237,10 +252,7 @@ class PlaceholderScreen extends ConsumerWidget {
               icon: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  const Icon(
-                    Icons.notifications_outlined,
-                    size: 28,
-                  ),
+                  const Icon(Icons.notifications_outlined, size: 28),
                   if (unreadCount > 0)
                     Positioned(
                       right: -7,
@@ -256,9 +268,7 @@ class PlaceholderScreen extends ConsumerWidget {
                           shape: BoxShape.circle,
                         ),
                         child: Text(
-                          unreadCount > 99
-                              ? '99+'
-                              : unreadCount.toString(),
+                          unreadCount > 99 ? '99+' : unreadCount.toString(),
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: Colors.white,
@@ -281,7 +291,6 @@ class PlaceholderScreen extends ConsumerWidget {
             const SizedBox(height: 20),
             Text(l10n.welcomeTo(userName)),
             const SizedBox(height: 20),
-            
             ElevatedButton(
               onPressed: () {
                 context.go('/home');
@@ -306,5 +315,3 @@ class PlaceholderScreen extends ConsumerWidget {
     );
   }
 }
-
-

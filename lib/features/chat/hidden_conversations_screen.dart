@@ -33,7 +33,7 @@ class HiddenConversationsScreen extends ConsumerWidget {
     try {
       await ref
           .read(chatRepositoryProvider)
-          .unhideConversation(conversation.conversationId, userId);
+          .unhideConversation(conversation.conversationId);
 
       ref.invalidate(hiddenConversationsProvider);
       ref.invalidate(conversationsProvider);
@@ -73,18 +73,20 @@ class HiddenConversationsScreen extends ConsumerWidget {
         8,
       ),
       leading: CircleAvatar(
-        radius: 26,
-        backgroundColor: Colors.blue.shade100,
-        child: Text(
-          conversation.otherUserId.toString(),
-          style: const TextStyle(
-            color: Colors.blue,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-      title: Text(
-        l10n.userLabel(conversation.otherUserId),
+  radius: 26,
+  backgroundColor: Colors.blue.shade100,
+  child: Text(
+    conversation.otherUserName.trim().isNotEmpty
+        ? conversation.otherUserName.trim()[0].toUpperCase()
+        : '?',
+    style: const TextStyle(
+      color: Colors.blue,
+      fontWeight: FontWeight.bold,
+    ),
+  ),
+),
+title: Text(
+  conversation.otherUserName,
         textAlign: TextAlign.start,
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),

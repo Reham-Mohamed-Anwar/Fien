@@ -1,11 +1,38 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/user_profile.dart';
 import '../providers/profile_provider.dart';
 
+import 'package:go_router/go_router.dart';
+import '../../auth/auth_provider.dart';
+import '../../chat/chat_provider.dart';
+import '../../../shared/providers/user_provider.dart';
+
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
+  Future<void> _logout(BuildContext context, WidgetRef ref) async {
+    try {
+      await ref.read(authRepositoryProvider).logout();
+
+      ref.read(currentChatUserIdProvider.notifier).state = null;
+      ref.read(userNameProvider.notifier).clearName();
+
+      ref.invalidate(profileProvider);
+      ref.invalidate(conversationsProvider);
+      ref.invalidate(hiddenConversationsProvider);
+
+      if (!context.mounted) return;
+
+      context.go('/login');
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Logout failed: $e')));
+    }
+  }
 
   String _formatDate(DateTime? date) {
     if (date == null) return 'Not provided';
@@ -20,18 +47,14 @@ class ProfileScreen extends ConsumerWidget {
     WidgetRef ref,
     UserProfile profile,
   ) async {
-    final nameController = TextEditingController(
-      text: profile.userName,
-    );
-    final phoneController = TextEditingController(
-      text: profile.phoneNum ?? '',
-    );
+    final nameController = TextEditingController(text: profile.userName);
+    final phoneController = TextEditingController(text: profile.phoneNum ?? '');
     final dateController = TextEditingController(
       text: profile.dateOfBirth == null
           ? ''
           : '${profile.dateOfBirth!.year.toString().padLeft(4, '0')}-'
-            '${profile.dateOfBirth!.month.toString().padLeft(2, '0')}-'
-            '${profile.dateOfBirth!.day.toString().padLeft(2, '0')}',
+                '${profile.dateOfBirth!.month.toString().padLeft(2, '0')}-'
+                '${profile.dateOfBirth!.day.toString().padLeft(2, '0')}',
     );
     final governorateController = TextEditingController(
       text: profile.governorate ?? '',
@@ -96,7 +119,7 @@ class ProfileScreen extends ConsumerWidget {
                           onTap: () async {
                             final initialDate =
                                 DateTime.tryParse(dateController.text) ??
-                                    DateTime(2000);
+                                DateTime(2000);
 
                             final selectedDate = await showDatePicker(
                               context: dialogContext,
@@ -155,10 +178,9 @@ class ProfileScreen extends ConsumerWidget {
                           dateOfBirth: dateText.isEmpty
                               ? null
                               : DateTime.tryParse(dateText),
-                          governorate:
-                              governorateController.text.trim().isEmpty
-                                  ? null
-                                  : governorateController.text.trim(),
+                          governorate: governorateController.text.trim().isEmpty
+                              ? null
+                              : governorateController.text.trim(),
                           profileImage: profile.profileImage,
                           createdAt: profile.createdAt,
                         ),
@@ -175,23 +197,17 @@ class ProfileScreen extends ConsumerWidget {
 
       if (updatedProfile == null) return;
 
-      await ref.read(profileProvider.notifier).updateProfile(
-            updatedProfile,
-          );
+      await ref.read(profileProvider.notifier).updateProfile(updatedProfile);
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Profile updated successfully'),
-          ),
+          const SnackBar(content: Text('Profile updated successfully')),
         );
       }
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Could not update profile: $error'),
-          ),
+          SnackBar(content: Text('Could not update profile: $error')),
         );
       }
     } finally {
@@ -213,10 +229,7 @@ class ProfileScreen extends ConsumerWidget {
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         leading: Icon(icon),
-        title: Text(
-          label,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
+        title: Text(label, style: Theme.of(context).textTheme.bodySmall),
         subtitle: Text(
           value.isEmpty ? 'Not provided' : value,
           style: Theme.of(context).textTheme.titleMedium,
@@ -241,8 +254,7 @@ class ProfileScreen extends ConsumerWidget {
         Center(
           child: CircleAvatar(
             radius: 55,
-            backgroundColor:
-                Theme.of(context).colorScheme.primaryContainer,
+            backgroundColor: Theme.of(context).colorScheme.primaryContainer,
             backgroundImage: imageUrl != null && imageUrl.isNotEmpty
                 ? NetworkImage(imageUrl)
                 : null,
@@ -278,7 +290,26 @@ class ProfileScreen extends ConsumerWidget {
           icon: const Icon(Icons.edit),
           label: const Text('Edit Profile'),
         ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          onPressed: () => context.push('/profile/my-posts'),
+          icon: const Icon(Icons.article_outlined),
+          label: const Text('My Posts'),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size(double.infinity, 48),
+          ),
+        ),
+        const SizedBox(height: 12),
 
+        OutlinedButton.icon(
+          onPressed: () => _logout(context, ref),
+          icon: const Icon(Icons.logout),
+          label: const Text('Logout'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.red,
+            minimumSize: const Size(double.infinity, 48),
+          ),
+        ),
         const SizedBox(height: 28),
 
         Text(
@@ -295,12 +326,7 @@ class ProfileScreen extends ConsumerWidget {
           Icons.person_outline,
         ),
 
-        _profileField(
-          context,
-          'Email',
-          profile.email,
-          Icons.email_outlined,
-        ),
+        _profileField(context, 'Email', profile.email, Icons.email_outlined),
 
         _profileField(
           context,
@@ -338,31 +364,20 @@ class ProfileScreen extends ConsumerWidget {
     final profileAsync = ref.watch(profileProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Profile'),
-      ),
+      appBar: AppBar(title: const Text('My Profile')),
       body: profileAsync.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(),
-        ),
+        loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stackTrace) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.error_outline,
-                  size: 48,
-                  color: Colors.red,
-                ),
+                const Icon(Icons.error_outline, size: 48, color: Colors.red),
                 const SizedBox(height: 12),
                 const Text('Could not load your profile'),
                 const SizedBox(height: 12),
-                Text(
-                  error.toString(),
-                  textAlign: TextAlign.center,
-                ),
+                Text(error.toString(), textAlign: TextAlign.center),
                 const SizedBox(height: 16),
                 FilledButton.icon(
                   onPressed: () {
@@ -377,9 +392,7 @@ class ProfileScreen extends ConsumerWidget {
         ),
         data: (profile) => RefreshIndicator(
           onRefresh: () {
-            return ref
-                .read(profileProvider.notifier)
-                .refreshProfile();
+            return ref.read(profileProvider.notifier).refreshProfile();
           },
           child: _buildProfile(context, ref, profile),
         ),
