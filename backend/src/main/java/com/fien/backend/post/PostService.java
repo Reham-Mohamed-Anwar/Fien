@@ -73,6 +73,9 @@ public class PostService {
         post.setLocation(location);
         post.setImageReference(request.getImageReference());
 
+        // A new post is published directly (there is no waiting for approval)
+        post.setStatus(PostStatus.PUBLISHED);
+
         Post savedPost = postRepository.save(post);
 
         return toResponse(savedPost);

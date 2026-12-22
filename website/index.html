@@ -1,98 +1,72 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>F!en | Lost &amp; Found mobile app</title>
+  <title>F!en | Lost & Found mobile app</title>
   <meta name="description" content="F!en connects people who lost belongings with people who found them, using AI-powered matching.">
   <link rel="stylesheet" href="css/style.css">
-  <!-- Scripts are external and loaded with defer (order matters: texts first, then logic) -->
-  <script src="js/translations.js" defer></script>
+  <!-- Scripts are external and loaded with defer -->
   <script src="js/main.js" defer></script>
   <script src="js/nearby.js" defer></script>
 </head>
 <body>
 
-  <!-- Small icon library. Each icon is used later with <use href="#icon-name"> -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-    <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.800 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9.500" r="2.500" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
-    <symbol id="icon-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
-    <symbol id="icon-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
-    <symbol id="icon-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="icon-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
-    <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.500-3.400 7.800-8 9-4.600-1.200-8-4.500-8-9V6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.500 12l2.500 2.500 4.500-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="icon-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5M12 8v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-    <symbol id="icon-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-    <symbol id="icon-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-    <symbol id="icon-phone" viewBox="0 0 24 24"><rect x="7" y="2.500" width="10" height="19" rx="2.500" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 18.500h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-    <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  </svg>
-
-  <a class="skip-link" href="#main" data-i18n="skip">Skip to content</a>
-
   <!-- ===================== HEADER / NAVIGATION ===================== -->
   <header class="site-header">
     <div class="container header-inner">
-      <a class="logo-link" href="#home" aria-label="F!en">
-        <img class="logo" src="images/logo.png" alt="F!en logo" width="124" height="40">
+      <a class="logo-link" href="#home">
+        <span class="logo">F<span class="logo-mark">!</span>en</span>
       </a>
 
-      <button class="menu-button" id="menu-button" type="button" aria-expanded="false" aria-controls="main-nav" data-i18n-aria="menu">
-        <span class="menu-bar"></span>
-        <span class="menu-bar"></span>
-        <span class="menu-bar"></span>
+      <button class="menu-button" id="menu-button" type="button">
+        <i class="menu-icon"></i>
       </button>
 
-      <nav class="main-nav" id="main-nav" aria-label="Main">
+      <nav class="main-nav" id="main-nav">
         <ul class="nav-list">
-          <li><a href="#home" data-i18n="nav.home">Home</a></li>
-          <li><a href="#about" data-i18n="nav.about">About</a></li>
-          <li><a href="#how-it-works" data-i18n="nav.how">How It Works</a></li>
-          <li><a href="#features" data-i18n="nav.features">Features</a></li>
-          <li><a href="#nearby" data-i18n="nav.nearby">Around You</a></li>
-          <li><a href="#faq" data-i18n="nav.faq">FAQ</a></li>
+          <li><a href="#home">Home</a></li>
+          <li><a href="#about">About</a></li>
+          <li><a href="#how-it-works">How It Works</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#nearby">Around You</a></li>
+          <li><a href="#faq">FAQ</a></li>
         </ul>
         <div class="nav-actions">
-          <div class="lang-switch" role="group" aria-label="Language">
-            <button type="button" class="lang-button active" data-lang="en">English</button>
-            <button type="button" class="lang-button" data-lang="ar" lang="ar">العربية</button>
-          </div>
-          <a class="button button-primary" href="#get-app" data-i18n="nav.download">Download app</a>
+          <a class="button button-primary" href="#get-app">Download app</a>
         </div>
       </nav>
     </div>
   </header>
 
-  <main id="main">
+  <main>
 
     <!-- ===================== HERO ===================== -->
     <section class="hero" id="home">
       <div class="container hero-inner">
         <div class="hero-text">
-          <p class="pill"><svg class="icon" aria-hidden="true"><use href="#icon-phone"/></svg><span data-i18n="hero.pill">The Lost & Found mobile app</span></p>
+          <p class="pill"><img class="icon" src="images/icons/phone.svg" alt="Mobile phone icon" width="24" height="24"><span>The Lost & Found mobile app</span></p>
           <h1>
-            <span data-i18n="hero.title1">Lost Something? Let's Find Its</span>
-            <span class="accent" data-i18n="hero.title2">Way Home.</span>
+            <span>Lost Something? Let's Find Its</span>
+            <span class="accent">Way Home.</span>
           </h1>
-          <p class="lead" data-i18n="hero.lead">F!en connects people who have lost belongings with those who have found them, using AI-powered matching to make reunions easier.</p>
+          <p class="lead">F!en connects people who have lost belongings with those who have found them, using AI-powered matching to make reunions easier.</p>
           <div class="store-badges">
-            <a class="store-badge" href="#links-pending" data-pending="true">
-              <span class="store-small" data-i18n="store.getItOn">GET IT ON</span>
+            <a class="store-badge pending-link" href="#links-pending">
+              <span class="store-small">GET IT ON</span>
               <span class="store-name">Google Play</span>
             </a>
-            <a class="store-badge" href="#links-pending" data-pending="true">
-              <span class="store-small" data-i18n="store.downloadOn">Download on the</span>
+            <a class="store-badge pending-link" href="#links-pending">
+              <span class="store-small">Download on the</span>
               <span class="store-name">App Store</span>
             </a>
           </div>
-          <p class="small-note" data-i18n="hero.note">Find, post and chat in the mobile app.</p>
+          <p class="small-note">Find, post and chat in the mobile app.</p>
         </div>
 
         <div class="hero-visual">
           <img class="hero-phone" src="images/app-home.png" alt="The F!en home screen showing recent lost and found posts" width="258" height="560">
-          <p class="floating-chip"><svg class="icon" aria-hidden="true"><use href="#icon-pin"/></svg><span data-i18n="hero.chip">Possible match</span></p>
+          <p class="floating-chip"><img class="icon" src="images/icons/pin.svg" alt="Location pin icon" width="24" height="24"><span>Possible match</span></p>
         </div>
       </div>
     </section>
@@ -102,28 +76,28 @@
       <div class="container">
         <div class="split">
           <div class="split-title">
-            <p class="eyebrow">01 / <span data-i18n="about.eyebrow">ABOUT F!EN</span></p>
-            <h2 data-i18n="about.title">A shared way back.</h2>
+            <p class="eyebrow">01 / <span>ABOUT F!EN</span></p>
+            <h2>A shared way back.</h2>
           </div>
           <div class="split-body">
-            <p data-i18n="about.p1">When something goes missing, descriptions end up scattered across group chats and social posts. F!en gives lost and found items one organized place in a dedicated mobile app.</p>
-            <p data-i18n="about.p2">Whether you lost an item or found one, you can publish a post and review possible AI matches in the app.</p>
+            <p>When something goes missing, descriptions end up scattered across group chats and social posts. F!en gives lost and found items one organized place in a dedicated mobile app.</p>
+            <p>Whether you lost an item or found one, you can publish a post and review possible AI matches in the app.</p>
           </div>
         </div>
 
         <ul class="cards cards-2 plain-list">
           <li class="card card-row">
-            <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg></span>
+            <span class="icon-badge"><img class="icon" src="images/icons/search.svg" alt="Magnifying glass icon" width="24" height="24"></span>
             <div>
-              <h3 data-i18n="about.lostTitle">I lost something</h3>
-              <p data-i18n="about.lostText">Describe what's missing so the finder can recognize it.</p>
+              <h3>I lost something</h3>
+              <p>Describe what's missing so the finder can recognize it.</p>
             </div>
           </li>
           <li class="card card-row">
-            <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#icon-pin"/></svg></span>
+            <span class="icon-badge"><img class="icon" src="images/icons/pin.svg" alt="Location pin icon" width="24" height="24"></span>
             <div>
-              <h3 data-i18n="about.foundTitle">I found something</h3>
-              <p data-i18n="about.foundText">Create a Found post to help the owner locate it.</p>
+              <h3>I found something</h3>
+              <p>Create a Found post to help the owner locate it.</p>
             </div>
           </li>
         </ul>
@@ -133,30 +107,30 @@
     <!-- ===================== 02 HOW IT WORKS ===================== -->
     <section class="section" id="how-it-works">
       <div class="container">
-        <p class="eyebrow">02 / <span data-i18n="how.eyebrow">HOW IT WORKS</span></p>
-        <h2 data-i18n="how.title">Four steps to a return.</h2>
-        <p class="section-lead" data-i18n="how.lead">From the first post to a confirmed handover. Everything happens in the app.</p>
+        <p class="eyebrow">02 / <span>HOW IT WORKS</span></p>
+        <h2>Four steps to a return.</h2>
+        <p class="section-lead">From the first post to a confirmed handover. Everything happens in the app.</p>
 
         <ol class="cards cards-4 plain-list">
           <li class="card">
-            <div class="card-top"><span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg></span><span class="step-number">01</span></div>
-            <h3 data-i18n="how.s1t">Report</h3>
-            <p data-i18n="how.s1p">Publish a Lost or Found post in the mobile app. Add a useful description and a general location.</p>
+            <div class="card-top"><span class="icon-badge"><img class="icon" src="images/icons/plus.svg" alt="Plus sign icon" width="24" height="24"></span><span class="step-number">01</span></div>
+            <h3>Report</h3>
+            <p>Publish a Lost or Found post in the mobile app. Add a useful description and a general location.</p>
           </li>
           <li class="card">
-            <div class="card-top"><span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg></span><span class="step-number">02</span></div>
-            <h3 data-i18n="how.s2t">Discover</h3>
-            <p data-i18n="how.s2p">Explore available posts. Narrow your search by category, date, or location.</p>
+            <div class="card-top"><span class="icon-badge"><img class="icon" src="images/icons/search.svg" alt="Magnifying glass icon" width="24" height="24"></span><span class="step-number">02</span></div>
+            <h3>Discover</h3>
+            <p>Explore available posts. Narrow your search by category, date, or location.</p>
           </li>
           <li class="card">
-            <div class="card-top"><span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#icon-pin"/></svg></span><span class="step-number">03</span></div>
-            <h3 data-i18n="how.s3t">Match</h3>
-            <p data-i18n="how.s3p">F!en suggests Lost and Found posts that may describe the same item.</p>
+            <div class="card-top"><span class="icon-badge"><img class="icon" src="images/icons/pin.svg" alt="Location pin icon" width="24" height="24"></span><span class="step-number">03</span></div>
+            <h3>Match</h3>
+            <p>F!en suggests Lost and Found posts that may describe the same item.</p>
           </li>
           <li class="card">
-            <div class="card-top"><span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#icon-chat"/></svg></span><span class="step-number">04</span></div>
-            <h3 data-i18n="how.s4t">Reconnect</h3>
-            <p data-i18n="how.s4p">Message the other person in the app and confirm handover together.</p>
+            <div class="card-top"><span class="icon-badge"><img class="icon" src="images/icons/chat.svg" alt="Chat bubble icon" width="24" height="24"></span><span class="step-number">04</span></div>
+            <h3>Reconnect</h3>
+            <p>Message the other person in the app and confirm handover together.</p>
           </li>
         </ol>
       </div>
@@ -165,50 +139,50 @@
     <!-- ===================== 03 FEATURES ===================== -->
     <section class="section section-white" id="features">
       <div class="container">
-        <p class="eyebrow">03 / <span data-i18n="features.eyebrow">FEATURES</span></p>
-        <h2 data-i18n="features.title">A better way to find what matters.</h2>
-        <p class="section-lead" data-i18n="features.lead">Tools to post, search, verify details, and arrange a return from your phone.</p>
+        <p class="eyebrow">03 / <span>FEATURES</span></p>
+        <h2>A better way to find what matters.</h2>
+        <p class="section-lead">Tools to post, search, verify details, and arrange a return from your phone.</p>
 
         <ul class="cards cards-4 plain-list">
           <li class="card card-soft">
-            <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg></span>
-            <h3 data-i18n="features.f1t">Lost &amp; Found Posts</h3>
-            <p data-i18n="features.f1p">Post what you lost or what you found, with details that help others recognize it.</p>
+            <span class="icon-badge"><img class="icon" src="images/icons/plus.svg" alt="Plus sign icon" width="24" height="24"></span>
+            <h3>Lost & Found Posts</h3>
+            <p>Post what you lost or what you found, with details that help others recognize it.</p>
           </li>
           <li class="card card-soft">
-            <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#icon-pin"/></svg></span>
-            <h3 data-i18n="features.f2t">AI-Powered Matching</h3>
-            <p data-i18n="features.f2p">Get suggestions based on item details, category, date, and location.</p>
+            <span class="icon-badge"><img class="icon" src="images/icons/pin.svg" alt="Location pin icon" width="24" height="24"></span>
+            <h3>AI-Powered Matching</h3>
+            <p>Get suggestions based on item details, category, date, and location.</p>
           </li>
           <li class="card card-soft">
-            <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#icon-filter"/></svg></span>
-            <h3 data-i18n="features.f3t">Smart Search &amp; Filters</h3>
-            <p data-i18n="features.f3p">Narrow results by governorate, city, category, and date.</p>
+            <span class="icon-badge"><img class="icon" src="images/icons/filter.svg" alt="Filter icon" width="24" height="24"></span>
+            <h3>Smart Search & Filters</h3>
+            <p>Narrow results by governorate, city, category, and date.</p>
           </li>
           <li class="card card-soft">
-            <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#icon-chat"/></svg></span>
-            <h3 data-i18n="features.f4t">In-App Communication</h3>
-            <p data-i18n="features.f4p">Discuss details and arrange a return without sharing your phone number.</p>
+            <span class="icon-badge"><img class="icon" src="images/icons/chat.svg" alt="Chat bubble icon" width="24" height="24"></span>
+            <h3>In-App Communication</h3>
+            <p>Discuss details and arrange a return without sharing your phone number.</p>
           </li>
           <li class="card card-soft">
-            <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#icon-bell"/></svg></span>
-            <h3 data-i18n="features.f5t">Notifications</h3>
-            <p data-i18n="features.f5p">Keep up with possible matches, new messages, and handover requests.</p>
+            <span class="icon-badge"><img class="icon" src="images/icons/bell.svg" alt="Notification bell icon" width="24" height="24"></span>
+            <h3>Notifications</h3>
+            <p>Keep up with possible matches, new messages, and handover requests.</p>
           </li>
           <li class="card card-soft">
-            <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#icon-check"/></svg></span>
-            <h3 data-i18n="features.f6t">Handover Confirmation</h3>
-            <p data-i18n="features.f6p">Both people confirm before the related posts are marked completed.</p>
+            <span class="icon-badge"><img class="icon" src="images/icons/check.svg" alt="Checkmark icon" width="24" height="24"></span>
+            <h3>Handover Confirmation</h3>
+            <p>Both people confirm before the related posts are marked completed.</p>
           </li>
           <li class="card card-soft">
-            <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#icon-bag"/></svg></span>
-            <h3 data-i18n="features.f7t">Organized Categories</h3>
-            <p data-i18n="features.f7p">Find bags, electronics, keys, and other items in clear categories.</p>
+            <span class="icon-badge"><img class="icon" src="images/icons/bag.svg" alt="Bag icon" width="24" height="24"></span>
+            <h3>Organized Categories</h3>
+            <p>Find bags, electronics, keys, and other items in clear categories.</p>
           </li>
           <li class="card card-soft">
-            <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#icon-shield"/></svg></span>
-            <h3 data-i18n="features.f8t">Privacy Protection</h3>
-            <p data-i18n="features.f8p">Your personal contact information stays private. Sensitive documents have extra safeguards.</p>
+            <span class="icon-badge"><img class="icon" src="images/icons/shield.svg" alt="Shield icon" width="24" height="24"></span>
+            <h3>Privacy Protection</h3>
+            <p>Your personal contact information stays private. Sensitive documents have extra safeguards.</p>
           </li>
         </ul>
       </div>
@@ -217,45 +191,45 @@
     <!-- ===================== LOST & FOUND AROUND YOU (new section) ===================== -->
     <section class="section" id="nearby">
       <div class="container">
-        <p class="eyebrow" data-i18n="nearby.eyebrow">LOST &amp; FOUND AROUND YOU</p>
-        <h2 data-i18n="nearby.title">Lost &amp; Found Around You</h2>
-        <p class="section-lead" data-i18n="nearby.lead">Search for your city and see how many reports were published there.</p>
+        <p class="eyebrow">LOST & FOUND AROUND YOU</p>
+        <h2>Lost & Found Around You</h2>
+        <p class="section-lead">Search for your city and see how many reports were published there.</p>
 
         <div class="nearby-box">
           <form id="city-form" novalidate>
-            <label for="city-input" data-i18n="nearby.label">City name</label>
+            <label for="city-input">City name</label>
             <div class="form-row">
               <input id="city-input" name="city" type="search" required minlength="2" maxlength="60"
-                     autocomplete="off" placeholder="e.g. Damanhur" data-i18n-placeholder="nearby.placeholder">
-              <button class="button button-primary" type="submit" data-i18n="nearby.search">Search</button>
+                     autocomplete="off" placeholder="e.g. Damanhur">
+              <button class="button button-primary" type="submit">Search</button>
             </div>
-            <p class="field-error" id="city-error" role="alert"></p>
+            <p class="field-error" id="city-error"></p>
           </form>
 
           <!-- City suggestions from the public geocoding API are added here by JavaScript -->
           <ul class="suggestions plain-list" id="city-suggestions"></ul>
 
           <!-- Loading / error / empty messages are shown here -->
-          <p class="status-message" id="nearby-status" role="status" aria-live="polite"></p>
+          <p class="status-message" id="nearby-status"></p>
 
           <!-- Statistics (hidden until a city is selected and data is loaded) -->
           <div class="nearby-result" id="nearby-result" hidden>
             <h3 id="nearby-city-name"></h3>
             <table class="stats-table">
-              <caption class="visually-hidden" data-i18n="nearby.caption">Reports in the selected city</caption>
+              <caption class="visually-hidden">Reports in the selected city</caption>
               <thead>
                 <tr>
-                  <th scope="col" data-i18n="nearby.colType">Report type</th>
-                  <th scope="col" data-i18n="nearby.colCount">Count</th>
+                  <th>Report type</th>
+                  <th>Count</th>
                 </tr>
               </thead>
               <tbody>
-                <tr><th scope="row" data-i18n="nearby.total">Total reports</th><td id="stat-total">0</td></tr>
-                <tr><th scope="row" data-i18n="nearby.lost">Lost</th><td id="stat-lost">0</td></tr>
-                <tr><th scope="row" data-i18n="nearby.found">Found</th><td id="stat-found">0</td></tr>
+                <tr><th>Total reports</th><td id="stat-total">0</td></tr>
+                <tr><th>Lost</th><td id="stat-lost">0</td></tr>
+                <tr><th>Found</th><td id="stat-found">0</td></tr>
               </tbody>
             </table>
-            <h4 data-i18n="nearby.recent">Recent reports</h4>
+            <h4>Recent reports</h4>
             <ul class="recent-list plain-list" id="recent-list"></ul>
           </div>
         </div>
@@ -265,57 +239,57 @@
     <!-- ===================== 04 APP PREVIEW ===================== -->
     <section class="section section-tint" id="preview">
       <div class="container">
-        <p class="eyebrow">04 / <span data-i18n="preview.eyebrow">APP PREVIEW</span></p>
-        <h2 data-i18n="preview.title">Take a look inside F!en.</h2>
-        <p class="section-lead" data-i18n="preview.lead">See the actual mobile app, from the home feed to a conversation about a found item.</p>
+        <p class="eyebrow">04 / <span>APP PREVIEW</span></p>
+        <h2>Take a look inside F!en.</h2>
+        <p class="section-lead">See the actual mobile app, from the home feed to a conversation about a found item.</p>
 
         <div class="cards cards-3">
           <figure class="card shot">
-            <div class="shot-image"><img src="images/app-home.png" alt="Home screen: welcome message, categories and recent posts" width="258" height="560" loading="lazy"></div>
+            <div class="shot-image"><img src="images/app-home.png" alt="Home screen: welcome message, categories and recent posts" width="258" height="560"></div>
             <figcaption>
-              <span class="eyebrow">01 / <span data-i18n="preview.in">IN THE APP</span></span>
-              <strong data-i18n="preview.p1t">Home</strong>
-              <span data-i18n="preview.p1p">Get oriented and see recent posts.</span>
+              <span class="eyebrow">01 / <span>IN THE APP</span></span>
+              <strong>Home</strong>
+              <span>Get oriented and see recent posts.</span>
             </figcaption>
           </figure>
           <figure class="card shot">
-            <div class="shot-image"><img src="images/app-browse.png" alt="Browse screen with search box, Lost and Found tabs and a list of posts" width="258" height="560" loading="lazy"></div>
+            <div class="shot-image"><img src="images/app-browse.png" alt="Browse screen with search box, Lost and Found tabs and a list of posts" width="258" height="560"></div>
             <figcaption>
-              <span class="eyebrow">02 / <span data-i18n="preview.in">IN THE APP</span></span>
-              <strong data-i18n="preview.p2t">Browse</strong>
-              <span data-i18n="preview.p2p">Search and filter active posts.</span>
+              <span class="eyebrow">02 / <span>IN THE APP</span></span>
+              <strong>Browse</strong>
+              <span>Search and filter active posts.</span>
             </figcaption>
           </figure>
           <figure class="card shot">
-            <div class="shot-image"><img src="images/app-create.png" alt="Create post sheet asking whether you lost or found an item" width="258" height="560" loading="lazy"></div>
+            <div class="shot-image"><img src="images/app-create.png" alt="Create post sheet asking whether you lost or found an item" width="258" height="560"></div>
             <figcaption>
-              <span class="eyebrow">03 / <span data-i18n="preview.in">IN THE APP</span></span>
-              <strong data-i18n="preview.p3t">Create Post</strong>
-              <span data-i18n="preview.p3p">Choose whether you lost or found an item.</span>
+              <span class="eyebrow">03 / <span>IN THE APP</span></span>
+              <strong>Create Post</strong>
+              <span>Choose whether you lost or found an item.</span>
             </figcaption>
           </figure>
           <figure class="card shot">
-            <div class="shot-image"><img src="images/app-match.png" alt="AI match details comparing a lost post and a found post" width="258" height="560" loading="lazy"></div>
+            <div class="shot-image"><img src="images/app-match.png" alt="AI match details comparing a lost post and a found post" width="258" height="560"></div>
             <figcaption>
-              <span class="eyebrow">04 / <span data-i18n="preview.in">IN THE APP</span></span>
-              <strong data-i18n="preview.p4t">AI Match</strong>
-              <span data-i18n="preview.p4p">Compare details before getting in touch.</span>
+              <span class="eyebrow">04 / <span>IN THE APP</span></span>
+              <strong>AI Match</strong>
+              <span>Compare details before getting in touch.</span>
             </figcaption>
           </figure>
           <figure class="card shot">
-            <div class="shot-image"><img src="images/app-chat.png" alt="Chat screen where two people coordinate returning a backpack" width="258" height="560" loading="lazy"></div>
+            <div class="shot-image"><img src="images/app-chat.png" alt="Chat screen where two people coordinate returning a backpack" width="258" height="560"></div>
             <figcaption>
-              <span class="eyebrow">05 / <span data-i18n="preview.in">IN THE APP</span></span>
-              <strong data-i18n="preview.p5t">Chat</strong>
-              <span data-i18n="preview.p5p">Discuss the item and coordinate its return.</span>
+              <span class="eyebrow">05 / <span>IN THE APP</span></span>
+              <strong>Chat</strong>
+              <span>Discuss the item and coordinate its return.</span>
             </figcaption>
           </figure>
           <figure class="card shot">
-            <div class="shot-image"><img src="images/app-profile.png" alt="Profile screen with edit profile, my posts, liked posts and settings" width="258" height="560" loading="lazy"></div>
+            <div class="shot-image"><img src="images/app-profile.png" alt="Profile screen with edit profile, my posts, liked posts and settings" width="258" height="560"></div>
             <figcaption>
-              <span class="eyebrow">06 / <span data-i18n="preview.in">IN THE APP</span></span>
-              <strong data-i18n="preview.p6t">Profile</strong>
-              <span data-i18n="preview.p6p">Manage your posts and preferences.</span>
+              <span class="eyebrow">06 / <span>IN THE APP</span></span>
+              <strong>Profile</strong>
+              <span>Manage your posts and preferences.</span>
             </figcaption>
           </figure>
         </div>
@@ -325,26 +299,26 @@
     <!-- ===================== 05 PRIVACY & TRUST ===================== -->
     <section class="section section-white" id="privacy">
       <div class="container">
-        <p class="eyebrow">05 / <span data-i18n="privacy.eyebrow">PRIVACY &amp; TRUST</span></p>
-        <h2 data-i18n="privacy.title">Share the item, not your private details.</h2>
-        <p class="section-lead" data-i18n="privacy.lead">F!en helps you make contact while keeping personal information out of the public feed.</p>
+        <p class="eyebrow">05 / <span>PRIVACY & TRUST</span></p>
+        <h2>Share the item, not your private details.</h2>
+        <p class="section-lead">F!en helps you make contact while keeping personal information out of the public feed.</p>
 
         <ul class="cards cards-2 plain-list">
           <li class="card card-row card-soft">
-            <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#icon-chat"/></svg></span>
-            <div><h3 data-i18n="privacy.t1">Contact details stay private</h3><p data-i18n="privacy.p1">Use in-app messages. Your personal contact information isn't shown on public posts.</p></div>
+            <span class="icon-badge"><img class="icon" src="images/icons/chat.svg" alt="Chat bubble icon" width="24" height="24"></span>
+            <div><h3>Contact details stay private</h3><p>Use in-app messages. Your personal contact information isn't shown on public posts.</p></div>
           </li>
           <li class="card card-row card-soft">
-            <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#icon-shield"/></svg></span>
-            <div><h3 data-i18n="privacy.t2">Extra care for documents</h3><p data-i18n="privacy.p2">Sensitive categories don't allow photo uploads. Never share an ID number.</p></div>
+            <span class="icon-badge"><img class="icon" src="images/icons/shield.svg" alt="Shield icon" width="24" height="24"></span>
+            <div><h3>Extra care for documents</h3><p>Sensitive categories don't allow photo uploads. Never share an ID number.</p></div>
           </li>
           <li class="card card-row card-soft">
-            <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#icon-info"/></svg></span>
-            <div><h3 data-i18n="privacy.t3">Suggestions, not proof</h3><p data-i18n="privacy.p3">An AI match is a starting point. Verify identifying details before handing anything over.</p></div>
+            <span class="icon-badge"><img class="icon" src="images/icons/info.svg" alt="Information icon" width="24" height="24"></span>
+            <div><h3>Suggestions, not proof</h3><p>An AI match is a starting point. Verify identifying details before handing anything over.</p></div>
           </li>
           <li class="card card-row card-soft">
-            <span class="icon-badge"><svg class="icon" aria-hidden="true"><use href="#icon-user"/></svg></span>
-            <div><h3 data-i18n="privacy.t4">Report concerns</h3><p data-i18n="privacy.p4">Flag an inappropriate post or account for review directly in the app.</p></div>
+            <span class="icon-badge"><img class="icon" src="images/icons/user.svg" alt="User profile icon" width="24" height="24"></span>
+            <div><h3>Report concerns</h3><p>Flag an inappropriate post or account for review directly in the app.</p></div>
           </li>
         </ul>
       </div>
@@ -354,43 +328,43 @@
     <section class="section" id="faq">
       <div class="container split">
         <div class="split-title">
-          <p class="eyebrow">06 / <span data-i18n="faq.eyebrow">FAQ</span></p>
-          <h2 data-i18n="faq.title">Good to know.</h2>
-          <p class="section-lead" data-i18n="faq.lead">Answers about finding items, getting in touch, and what to keep private.</p>
+          <p class="eyebrow">06 / <span>FAQ</span></p>
+          <h2>Good to know.</h2>
+          <p class="section-lead">Answers about finding items, getting in touch, and what to keep private.</p>
         </div>
 
         <div class="faq-list">
           <div class="faq-item open">
-            <h3><button class="faq-question" type="button" aria-expanded="true"><span data-i18n="faq.q1">What is F!en?</span><svg class="icon" aria-hidden="true"><use href="#icon-chevron"/></svg></button></h3>
-            <p class="faq-answer" data-i18n="faq.a1">F!en is a mobile Lost &amp; Found app. It helps people who lose items connect with the people who find them.</p>
+            <h3><button class="faq-question" type="button"><span>What is F!en?</span><img class="icon" src="images/icons/chevron.svg" alt="Arrow icon that shows or hides the answer" width="24" height="24"></button></h3>
+            <p class="faq-answer">F!en is a mobile Lost & Found app. It helps people who lose items connect with the people who find them.</p>
           </div>
           <div class="faq-item">
-            <h3><button class="faq-question" type="button" aria-expanded="false"><span data-i18n="faq.q2">How does AI matching work?</span><svg class="icon" aria-hidden="true"><use href="#icon-chevron"/></svg></button></h3>
-            <p class="faq-answer" data-i18n="faq.a2">F!en compares item details, category, date, and location to suggest Lost and Found posts that may describe the same item. A suggestion is a starting point, not proof.</p>
+            <h3><button class="faq-question" type="button"><span>How does AI matching work?</span><img class="icon" src="images/icons/chevron.svg" alt="Arrow icon that shows or hides the answer" width="24" height="24"></button></h3>
+            <p class="faq-answer">F!en compares item details, category, date, and location to suggest Lost and Found posts that may describe the same item. A suggestion is a starting point, not proof.</p>
           </div>
           <div class="faq-item">
-            <h3><button class="faq-question" type="button" aria-expanded="false"><span data-i18n="faq.q3">Is F!en free to use?</span><svg class="icon" aria-hidden="true"><use href="#icon-chevron"/></svg></button></h3>
-            <p class="faq-answer" data-i18n="faq.a3">Official pricing information will be available on the store pages when the app launches.</p>
+            <h3><button class="faq-question" type="button"><span>Is F!en free to use?</span><img class="icon" src="images/icons/chevron.svg" alt="Arrow icon that shows or hides the answer" width="24" height="24"></button></h3>
+            <p class="faq-answer">Official pricing information will be available on the store pages when the app launches.</p>
           </div>
           <div class="faq-item">
-            <h3><button class="faq-question" type="button" aria-expanded="false"><span data-i18n="faq.q4">How do I report a lost item?</span><svg class="icon" aria-hidden="true"><use href="#icon-chevron"/></svg></button></h3>
-            <p class="faq-answer" data-i18n="faq.a4">Open the app, tap the + button and choose "I lost an item". Add a description, category, date and a general location, then publish the post.</p>
+            <h3><button class="faq-question" type="button"><span>How do I report a lost item?</span><img class="icon" src="images/icons/chevron.svg" alt="Arrow icon that shows or hides the answer" width="24" height="24"></button></h3>
+            <p class="faq-answer">Open the app, tap the + button and choose "I lost an item". Add a description, category, date and a general location, then publish the post.</p>
           </div>
           <div class="faq-item">
-            <h3><button class="faq-question" type="button" aria-expanded="false"><span data-i18n="faq.q5">Can I report an item I found?</span><svg class="icon" aria-hidden="true"><use href="#icon-chevron"/></svg></button></h3>
-            <p class="faq-answer" data-i18n="faq.a5">Yes. Create a Found post so the owner can recognize the item and get in touch.</p>
+            <h3><button class="faq-question" type="button"><span>Can I report an item I found?</span><img class="icon" src="images/icons/chevron.svg" alt="Arrow icon that shows or hides the answer" width="24" height="24"></button></h3>
+            <p class="faq-answer">Yes. Create a Found post so the owner can recognize the item and get in touch.</p>
           </div>
           <div class="faq-item">
-            <h3><button class="faq-question" type="button" aria-expanded="false"><span data-i18n="faq.q6">How do I contact another user?</span><svg class="icon" aria-hidden="true"><use href="#icon-chevron"/></svg></button></h3>
-            <p class="faq-answer" data-i18n="faq.a6">Use in-app messages. You can discuss the item and arrange a return without sharing your phone number.</p>
+            <h3><button class="faq-question" type="button"><span>How do I contact another user?</span><img class="icon" src="images/icons/chevron.svg" alt="Arrow icon that shows or hides the answer" width="24" height="24"></button></h3>
+            <p class="faq-answer">Use in-app messages. You can discuss the item and arrange a return without sharing your phone number.</p>
           </div>
           <div class="faq-item">
-            <h3><button class="faq-question" type="button" aria-expanded="false"><span data-i18n="faq.q7">How do I confirm a handover?</span><svg class="icon" aria-hidden="true"><use href="#icon-chevron"/></svg></button></h3>
-            <p class="faq-answer" data-i18n="faq.a7">Both people confirm the handover in the app. After that, the related posts are marked completed.</p>
+            <h3><button class="faq-question" type="button"><span>How do I confirm a handover?</span><img class="icon" src="images/icons/chevron.svg" alt="Arrow icon that shows or hides the answer" width="24" height="24"></button></h3>
+            <p class="faq-answer">Both people confirm the handover in the app. After that, the related posts are marked completed.</p>
           </div>
           <div class="faq-item">
-            <h3><button class="faq-question" type="button" aria-expanded="false"><span data-i18n="faq.q8">Can everyone see my personal information?</span><svg class="icon" aria-hidden="true"><use href="#icon-chevron"/></svg></button></h3>
-            <p class="faq-answer" data-i18n="faq.a8">No. Your contact details stay private and are not shown on public posts.</p>
+            <h3><button class="faq-question" type="button"><span>Can everyone see my personal information?</span><img class="icon" src="images/icons/chevron.svg" alt="Arrow icon that shows or hides the answer" width="24" height="24"></button></h3>
+            <p class="faq-answer">No. Your contact details stay private and are not shown on public posts.</p>
           </div>
         </div>
       </div>
@@ -400,28 +374,28 @@
     <section class="section section-white" id="contact">
       <div class="container split">
         <div class="split-title">
-          <p class="eyebrow" data-i18n="contact.eyebrow">CONTACT WITH US</p>
-          <h2 data-i18n="contact.title">Have a question?</h2>
-          <p class="section-lead" data-i18n="contact.lead">Send us a message. It opens WhatsApp with your text ready to send.</p>
+          <p class="eyebrow">CONTACT WITH US</p>
+          <h2>Have a question?</h2>
+          <p class="section-lead">Send us a message. It opens WhatsApp with your text ready to send.</p>
         </div>
 
         <form class="contact-form" id="contact-form" novalidate>
           <div class="field">
-            <label for="contact-name" data-i18n="contact.name">Name</label>
+            <label for="contact-name">Name</label>
             <input id="contact-name" name="name" type="text" required minlength="2" maxlength="60" autocomplete="name">
-            <p class="field-error" id="contact-name-error" role="alert"></p>
+            <p class="field-error" id="contact-name-error"></p>
           </div>
           <div class="field">
-            <label for="contact-email" data-i18n="contact.email">Email</label>
+            <label for="contact-email">Email</label>
             <input id="contact-email" name="email" type="email" required maxlength="100" autocomplete="email">
-            <p class="field-error" id="contact-email-error" role="alert"></p>
+            <p class="field-error" id="contact-email-error"></p>
           </div>
           <div class="field">
-            <label for="contact-message" data-i18n="contact.message">Message</label>
+            <label for="contact-message">Message</label>
             <textarea id="contact-message" name="message" rows="5" required minlength="10" maxlength="500"></textarea>
-            <p class="field-error" id="contact-message-error" role="alert"></p>
+            <p class="field-error" id="contact-message-error"></p>
           </div>
-          <button class="button button-primary" type="submit" data-i18n="contact.send">Send on WhatsApp</button>
+          <button class="button button-primary" type="submit">Send on WhatsApp</button>
         </form>
       </div>
     </section>
@@ -431,22 +405,22 @@
       <div class="container">
         <div class="cta">
           <div class="cta-text">
-            <p class="eyebrow cta-eyebrow">07 / <span data-i18n="cta.eyebrow">GET THE APP</span></p>
-            <h2 data-i18n="cta.title">Your Lost Item Might Be Closer Than You Think.</h2>
-            <p data-i18n="cta.lead">Take the next step with F!en. Browse, post, and reconnect in the mobile app.</p>
+            <p class="eyebrow cta-eyebrow">07 / <span>GET THE APP</span></p>
+            <h2>Your Lost Item Might Be Closer Than You Think.</h2>
+            <p>Take the next step with F!en. Browse, post, and reconnect in the mobile app.</p>
             <div class="store-badges">
-              <a class="store-badge store-badge-dark" href="#links-pending" data-pending="true">
-                <span class="store-small" data-i18n="store.getItOn">GET IT ON</span>
+              <a class="store-badge store-badge-dark pending-link" href="#links-pending">
+                <span class="store-small">GET IT ON</span>
                 <span class="store-name">Google Play</span>
               </a>
-              <a class="store-badge store-badge-dark" href="#links-pending" data-pending="true">
-                <span class="store-small" data-i18n="store.downloadOn">Download on the</span>
+              <a class="store-badge store-badge-dark pending-link" href="#links-pending">
+                <span class="store-small">Download on the</span>
                 <span class="store-name">App Store</span>
               </a>
             </div>
           </div>
           <div class="cta-visual">
-            <img class="cta-phone" src="images/app-browse.png" alt="The F!en browse screen" width="200" height="434" loading="lazy">
+            <img class="cta-phone" src="images/app-browse.png" alt="Browse screen with a search box, Lost and Found tabs, a Filters button and a list of posts" width="200" height="434">
           </div>
         </div>
       </div>
@@ -457,47 +431,47 @@
   <footer class="site-footer">
     <div class="container footer-top">
       <div class="footer-brand">
-        <img class="logo" src="images/logo.png" alt="F!en logo" width="105" height="34" loading="lazy">
-        <p data-i18n="footer.tagline">A mobile app that helps lost belongings find their way back to their owners.</p>
+        <span class="logo">F<span class="logo-mark">!</span>en</span>
+        <p>A mobile app that helps lost belongings find their way back to their owners.</p>
       </div>
-      <nav class="footer-col" aria-label="Explore">
-        <h3 data-i18n="footer.explore">Explore</h3>
+      <nav class="footer-col">
+        <h3>Explore</h3>
         <ul class="plain-list">
-          <li><a href="#home" data-i18n="nav.home">Home</a></li>
-          <li><a href="#about" data-i18n="nav.about">About</a></li>
-          <li><a href="#how-it-works" data-i18n="nav.how">How It Works</a></li>
-          <li><a href="#features" data-i18n="nav.features">Features</a></li>
-          <li><a href="#faq" data-i18n="nav.faq">FAQ</a></li>
+          <li><a href="#home">Home</a></li>
+          <li><a href="#about">About</a></li>
+          <li><a href="#how-it-works">How It Works</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#faq">FAQ</a></li>
         </ul>
       </nav>
       <div class="footer-col">
-        <h3 data-i18n="footer.getApp">Get the app</h3>
+        <h3>Get the app</h3>
         <ul class="plain-list">
-          <li><a href="#links-pending" data-pending="true">Google Play</a></li>
-          <li><a href="#links-pending" data-pending="true">App Store</a></li>
+          <li><a class="pending-link" href="#links-pending">Google Play</a></li>
+          <li><a class="pending-link" href="#links-pending">App Store</a></li>
         </ul>
       </div>
       <div class="footer-col">
-        <h3 data-i18n="footer.contact">Contact</h3>
+        <h3>Contact</h3>
         <ul class="plain-list">
-          <li><a href="#contact" data-i18n="footer.contactForm">Contact form</a></li>
+          <li><a href="#contact">Contact form</a></li>
         </ul>
       </div>
     </div>
     <div class="container footer-bottom">
-      <p data-i18n="footer.rights">© 2026 F!en. All rights reserved.</p>
+      <p>© 2026 F!en. All rights reserved.</p>
       <p>
-        <a href="#links-pending" data-pending="true" data-i18n="footer.privacy">Privacy Policy</a>
-        <a href="#links-pending" data-pending="true" data-i18n="footer.terms">Terms &amp; Conditions</a>
+        <a class="pending-link" href="#links-pending">Privacy Policy</a>
+        <a class="pending-link" href="#links-pending">Terms & Conditions</a>
       </p>
     </div>
   </footer>
 
   <!-- Shown when a link that is not ready yet is clicked (matches the "Links pending" screen in the design) -->
   <dialog class="pending-dialog" id="links-dialog">
-    <h2 data-i18n="pending.title">Official links will be added before launch.</h2>
-    <p data-i18n="pending.text">Store downloads, support contact, and legal pages are placeholders for now.</p>
-    <button class="button button-primary" type="button" id="links-close" data-i18n="pending.back">Back to website</button>
+    <h2>Official links will be added before launch.</h2>
+    <p>Store downloads, support contact, and legal pages are placeholders for now.</p>
+    <button class="button button-primary" type="button" id="links-close">Back to website</button>
   </dialog>
 
 </body>

@@ -1,21 +1,13 @@
-// nearby.js
-// "Lost & Found Around You" section.
-// Part 1: search for a city with the free public Open-Meteo Geocoding API.
-//         This API only gives city names and coordinates, nothing about F!en posts.
-// Part 2: ask the F!en backend for the real statistics of the chosen city.
-// The two APIs are kept separate on purpose.
-
-// 1) Public API (cities and coordinates)
+// public API for cities
 const GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search";
 
-// 2) F!en backend (real Lost and Found numbers)
-// Change this address when the backend is published online.
+// F!en backend (change this address when the backend is online)
 const FIEN_API_URL = "http://localhost:8080";
 
-// The city the user chose from the suggestions (null = nothing chosen yet)
+// the city chosen from the suggestions (null = nothing chosen yet)
 let selectedCity = null;
 
-// Elements of the section
+// page elements
 const cityForm = document.querySelector("#city-form");
 const cityInput = document.querySelector("#city-input");
 const cityError = document.querySelector("#city-error");
@@ -25,75 +17,56 @@ const nearbyResult = document.querySelector("#nearby-result");
 const nearbyCityName = document.querySelector("#nearby-city-name");
 const recentList = document.querySelector("#recent-list");
 
-// The last statistics we received (kept so we can redraw them if the language changes)
-let lastStatistics = null;
 
-// ---------- Small helpers ----------
-
-// Shows a message under the form. type is "loading", "error", "empty" or "info".
+// shows a message. type: "loading", "error", "empty" or "info".
 function showStatus(type, message) {
   nearbyStatus.textContent = message;
   nearbyStatus.className = "status-message show " + type;
 }
-
 function clearStatus() {
   nearbyStatus.textContent = "";
   nearbyStatus.className = "status-message";
 }
-
-// Removes all suggestion buttons from the list.
 function clearSuggestions() {
   citySuggestions.textContent = "";
 }
-
-// Hides the statistics box.
 function hideResult() {
   nearbyResult.hidden = true;
-  lastStatistics = null;
 }
 
-// ---------- Searching for cities (public API) ----------
-
-// Sends a GET request like:
-// https://geocoding-api.open-meteo.com/v1/search?name=Damanhur&count=10&language=ar&format=json
-// and returns the list of cities (an empty list if nothing was found).
+//  searching cities (public API)
+// returns the list of cities found (empty list if none).
 async function searchCities(cityName) {
-  // URLSearchParams builds the query string and encodes special characters for us
   const parameters = new URLSearchParams({
     name: cityName,
     count: 10,
-    language: "ar", // always Arabic: the F!en database stores Arabic names
-    format: "json",
+    language: "ar", // the F!en database stores Arabic names
+    format: "json"
   });
 
   const response = await fetch(GEOCODING_URL + "?" + parameters.toString());
-
   if (!response.ok) {
     throw new Error("Geocoding request failed with status " + response.status);
   }
 
   const data = await response.json();
-
-  // When there is no match, the API does not send a "results" field at all
+  // no match: the API sends no results field
   return data.results || [];
 }
 
-// ---------- Showing the suggestions ----------
-
-// Creates one button for every city found.
+//  suggestions
+// creates one button for every city found.
 function showSuggestions(cities) {
   clearSuggestions();
-
   for (const city of cities) {
     const item = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
     button.className = "suggestion-button";
 
-    // First line: city name
+    // first line: city name
     button.textContent = city.name;
-
-    // Second line: province / state and country (some cities have no admin1)
+    // second line: governorate and country (admin1 may be missing)
     const details = document.createElement("small");
     const parts = [];
     if (city.admin1) {
@@ -105,7 +78,6 @@ function showSuggestions(cities) {
     details.textContent = parts.join(", ");
     button.appendChild(details);
 
-    // When the user clicks a suggestion, that city becomes the selected city
     button.addEventListener("click", function () {
       selectCity(city);
     });
@@ -115,75 +87,65 @@ function showSuggestions(cities) {
   }
 }
 
-// Saves the chosen city. Only the fields we need are kept.
+// saves the chosen city (only the fields we need).
 function selectCity(city) {
   selectedCity = {
     name: city.name,
     admin1: city.admin1 || "",
-    country: city.country || "",
-    countryCode: city.country_code || "",
-    latitude: city.latitude,
-    longitude: city.longitude,
+    countryCode: city.country_code || ""
   };
 
   cityInput.value = selectedCity.name;
   clearSuggestions();
 
-  // Our database only has Egyptian locations
+  // our database only has Egyptian locations
   if (selectedCity.countryCode !== "EG") {
-    showStatus("empty", getText("nearby.notEgypt"));
+    showStatus("empty", "This service currently covers cities in Egypt only.");
     return;
   }
 
-  // Ask the F!en backend for the statistics of this city
   loadStatistics(selectedCity);
 }
 
-// ---------- Statistics from the F!en backend ----------
-
-// Sends a GET request like:
+//  statistics (F!en backend)
+// example request:
 // http://localhost:8080/api/public/stats/nearby?city=دمنهور&governorate=محافظة البحيرة
 async function loadStatistics(city) {
   hideResult();
-
-  // Without a governorate we cannot match the city with our locations
+  // no governorate: we cannot match the city
   if (city.admin1 === "") {
-    showStatus("empty", getText("nearby.noMatch"));
+    showStatus("empty", "We could not match this city with F!en locations.");
     return;
   }
 
-  showStatus("loading", getText("nearby.loadingStats"));
+  showStatus("loading", "Loading reports...");
 
   try {
     const parameters = new URLSearchParams({
       city: city.name,
-      governorate: city.admin1,
+      governorate: city.admin1
     });
 
-    const response = await fetch(
-      FIEN_API_URL + "/api/public/stats/nearby?" + parameters.toString(),
-    );
+    const response = await fetch(FIEN_API_URL + "/api/public/stats/nearby?" + parameters.toString());
 
     if (!response.ok) {
-      throw new Error(
-        "Statistics request failed with status " + response.status,
-      );
+      throw new Error("Statistics request failed with status " + response.status);
     }
 
     const statistics = await response.json();
 
-    // The user chose another city while we were waiting: ignore this old answer
+    // the user chose another city meanwhile: ignore this old answer
     if (selectedCity !== city) {
       return;
     }
 
     if (statistics.matched === false) {
-      showStatus("empty", getText("nearby.noMatch"));
+      showStatus("empty", "We could not match this city with F!en locations.");
       return;
     }
 
     if (statistics.total === 0) {
-      showStatus("empty", getText("nearby.empty")); // empty state
+      showStatus("empty", "No reports have been published in this city yet.");
       return;
     }
 
@@ -191,34 +153,31 @@ async function loadStatistics(city) {
     showStatistics(statistics);
   } catch (error) {
     console.error(error);
-    showStatus("error", getText("nearby.statsError")); // error state
+    showStatus("error", "Could not load reports from F!en right now. Please try again later.");
   }
 }
 
-// Fills the table and the recent list, then shows the box.
+// fills the table and the recent list, then shows the box.
 function showStatistics(statistics) {
-  lastStatistics = statistics;
-
   nearbyCityName.textContent = statistics.city + "، " + statistics.governorate;
   document.querySelector("#stat-total").textContent = statistics.total;
   document.querySelector("#stat-lost").textContent = statistics.lost;
   document.querySelector("#stat-found").textContent = statistics.found;
 
-  // Build the recent reports list
   recentList.textContent = "";
 
   for (const report of statistics.recent) {
     const item = document.createElement("li");
 
-    // A small coloured label: Lost or Found
+    // label: Lost or Found
     const tag = document.createElement("span");
     tag.className = "tag";
     if (report.type === "LOST") {
       tag.classList.add("tag-lost");
-      tag.textContent = getText("nearby.lost");
+      tag.textContent = "Lost";
     } else {
       tag.classList.add("tag-found");
-      tag.textContent = getText("nearby.found");
+      tag.textContent = "Found";
     }
 
     const category = document.createElement("span");
@@ -236,22 +195,14 @@ function showStatistics(statistics) {
   nearbyResult.hidden = false;
 }
 
-// When the language changes, draw the labels again in the new language
-document.addEventListener("languagechange", function () {
-  if (lastStatistics !== null) {
-    showStatistics(lastStatistics);
-  }
-});
-
-// ---------- The search form ----------
-
-// Checks the typed value. Returns an error message, or "" if it is fine.
+//  search form
+// returns an error message, or "" if the value is fine.
 function checkCityName(value) {
   if (value === "") {
-    return getText("nearby.errRequired");
+    return "Please type a city name.";
   }
   if (value.length < 2) {
-    return getText("nearby.errShort");
+    return "The city name must be at least 2 characters.";
   }
   return "";
 }
@@ -261,7 +212,7 @@ cityForm.addEventListener("submit", async function (event) {
 
   const cityName = cityInput.value.trim();
 
-  // 1) Validate the input
+  // 1) validate
   const errorMessage = checkCityName(cityName);
   cityError.textContent = errorMessage;
   cityInput.classList.toggle("invalid", errorMessage !== "");
@@ -269,26 +220,26 @@ cityForm.addEventListener("submit", async function (event) {
     return;
   }
 
-  // 2) Reset the previous search
+  // 2) reset the previous search
   selectedCity = null;
   clearSuggestions();
   hideResult();
-  showStatus("loading", getText("nearby.loadingCities"));
+  showStatus("loading", "Searching for cities...");
 
-  // 3) Ask the public API
+  // 3) ask the public API
   try {
     const cities = await searchCities(cityName);
 
     if (cities.length === 0) {
-      showStatus("empty", getText("nearby.noCities")); // empty state
+      showStatus("empty", "No cities found. Try another spelling.");
       return;
     }
 
     showSuggestions(cities);
-    showStatus("info", getText("nearby.chooseCity"));
+    showStatus("info", "Choose your city from the list.");
   } catch (error) {
-    // No network, blocked request, or the API answered with an error
+    // no network, blocked request, or API error
     console.error(error);
-    showStatus("error", getText("nearby.cityError")); // error state
+    showStatus("error", "Could not search for cities. Check your connection and try again.");
   }
 });

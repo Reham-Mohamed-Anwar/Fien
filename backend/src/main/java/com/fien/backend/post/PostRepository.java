@@ -30,18 +30,18 @@ public interface PostRepository extends
 
     long countByStatus(PostStatus status);
 
-    // Website statistics: count posts of one type in one city
-    long countByLocation_CityAndLocation_GovernorateAndTypeAndStatusIn(
-            String city,
-            String governorate,
+    // Website statistics: count posts of one type whose location belongs
+    // to any of the given administrative units (a city, or all the
+    // districts of a governorate).
+    long countByLocation_AdministrativeUnit_IdInAndTypeAndStatusIn(
+            List<Long> unitIds,
             PostType type,
             List<PostStatus> statuses
     );
 
-    // Website statistics: the 5 newest posts in one city
-    List<Post> findTop5ByLocation_CityAndLocation_GovernorateAndStatusInOrderByCreatedAtDesc(
-            String city,
-            String governorate,
+    // Website statistics: the 5 newest posts in the given administrative units
+    List<Post> findTop5ByLocation_AdministrativeUnit_IdInAndStatusInOrderByCreatedAtDesc(
+            List<Long> unitIds,
             List<PostStatus> statuses
     );
 }
