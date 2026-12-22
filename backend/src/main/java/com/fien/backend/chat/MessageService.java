@@ -1,3 +1,4 @@
+
 package com.fien.backend.chat;
 
 import com.fien.backend.notification.NotificationService;
@@ -122,12 +123,14 @@ public class MessageService {
         LocalDateTime lastSeenAt = participant.getLastSeenAt();
 
         if (lastSeenAt == null) {
-            return messageRepository.countByConversationIdAndSenderIdNot(
-                    conversationId, userId);
+            return messageRepository
+                    .countByConversationIdAndSenderIdNotAndDeletedAtIsNull(
+                            conversationId, userId);
         }
 
-        return messageRepository.countByConversationIdAndSenderIdNotAndSentAtAfter(
-                conversationId, userId, lastSeenAt);
+        return messageRepository
+                .countByConversationIdAndSenderIdNotAndDeletedAtIsNullAndSentAtAfter(
+                        conversationId, userId, lastSeenAt);
     }
 
     @Transactional

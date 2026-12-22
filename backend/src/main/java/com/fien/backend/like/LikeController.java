@@ -54,18 +54,19 @@ public class LikeController {
     }
 
     // Check if the authenticated user liked the post
+   // Check if the authenticated user liked the post
     @GetMapping("/status")
-    public ResponseEntity<Map<String, Boolean>> getLikeStatus(
-            @PathVariable Long postId,
-            Authentication authentication) {
+public ResponseEntity<Map<String, Boolean>> getLikeStatus(
+        @PathVariable Long postId,
+        Authentication authentication) {
 
-        boolean liked = likeService.hasUserLikedPost(
-                postId,
-                authentication.getName()
-        );
+    boolean liked = likeService.hasUserLikedPost(
+            postId,
+            authentication.getName()
+    );
 
-        return ResponseEntity.ok(
-                Map.of("liked", liked)
-        );
-    }
+    return ResponseEntity.ok(
+            Map.of("liked", liked)
+    );
+}
 }

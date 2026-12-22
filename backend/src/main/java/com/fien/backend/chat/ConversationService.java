@@ -1,13 +1,13 @@
 
 package com.fien.backend.chat;
 
-import com.fien.backend.user.NormalUser;
-import com.fien.backend.user.UserRepository;
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+
+import com.fien.backend.user.NormalUser;
+import com.fien.backend.user.UserRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -70,21 +70,17 @@ public class ConversationService {
                     "A user cannot create a conversation with themselves");
         }
 
-        // Lock both users in ascending ID order.
-        // Concurrent requests for the same pair must wait for each other.
         List<Long> userIds = List.of(
                 Math.min(userOneId, userTwoId),
                 Math.max(userOneId, userTwoId)
         );
 
-        List<NormalUser> lockedUsers =
-                userRepository.lockUsersByIds(userIds);
+        List<NormalUser> lockedUsers = userRepository.lockUsersByIds(userIds);
 
         if (lockedUsers.size() != 2) {
             throw new IllegalArgumentException("One or both users not found");
         }
 
-        // Search for an existing conversation between these two users
         for (ConversationParticipant participant :
                 participantRepository.findByUserId(userOneId)) {
 
@@ -106,8 +102,7 @@ public class ConversationService {
                 continue;
             }
 
-            // If either participant deleted this conversation,
-            // create a new one instead of restoring the deleted one.
+            // Do not reuse a conversation deleted by either participant
             if (participant.getDeletedAt() != null ||
                     otherParticipant.getDeletedAt() != null) {
                 continue;
@@ -120,11 +115,10 @@ public class ConversationService {
             }
 
             return conversationRepository.findById(conversationId)
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "Conversation not found"));
+                    .orElseThrow(() ->
+                            new IllegalArgumentException("Conversation not found"));
         }
 
-        // No reusable conversation found: create a new one
         Conversation conversation =
                 conversationRepository.save(new Conversation());
 
@@ -164,6 +158,11 @@ public class ConversationService {
 
         ConversationParticipant participant =
                 getParticipant(conversationId, userId);
+
+        if (participant.getDeletedAt() != null) {
+            throw new IllegalArgumentException(
+                    "Cannot unhide a deleted conversation");
+        }
 
         participant.setHiddenAt(null);
 
@@ -309,6 +308,12 @@ public class ConversationService {
             return null;
         }
 
+        NormalUser otherUser = userRepository.findById(otherUserId)
+                .orElseThrow(() ->
+                        new IllegalArgumentException("Other user not found"));
+
+        String otherUserName = otherUser.getUserName();
+
         Message lastMessage =
                 messageRepository.findFirstByConversationIdOrderBySentAtDesc(
                         conversationId);
@@ -319,6 +324,7 @@ public class ConversationService {
         return new ConversationSummaryDTO(
                 conversationId,
                 otherUserId,
+                otherUserName,
                 lastMessage != null ? lastMessage.getContent() : null,
                 lastMessage != null ? lastMessage.getSentAt() : null,
                 unreadCount

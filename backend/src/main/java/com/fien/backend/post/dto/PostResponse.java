@@ -26,6 +26,11 @@ public class PostResponse {
     private PostStatus status;
     private String imageReference;
 
+    // Post owner information
+    private Long ownerId;
+    private String ownerName;
+    private String ownerProfileImage;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -43,6 +48,9 @@ public class PostResponse {
             String street,
             PostStatus status,
             String imageReference,
+            Long ownerId,
+            String ownerName,
+            String ownerProfileImage,
             LocalDateTime createdAt,
             LocalDateTime updatedAt) {
 
@@ -59,6 +67,9 @@ public class PostResponse {
         this.street = street;
         this.status = status;
         this.imageReference = imageReference;
+        this.ownerId = ownerId;
+        this.ownerName = ownerName;
+        this.ownerProfileImage = ownerProfileImage;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
@@ -76,6 +87,11 @@ public class PostResponse {
     public String getStreet() { return street; }
     public PostStatus getStatus() { return status; }
     public String getImageReference() { return imageReference; }
+
+    public Long getOwnerId() { return ownerId; }
+    public String getOwnerName() { return ownerName; }
+    public String getOwnerProfileImage() { return ownerProfileImage; }
+
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 }

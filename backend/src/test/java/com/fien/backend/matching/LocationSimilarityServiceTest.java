@@ -15,31 +15,51 @@ class LocationSimilarityServiceTest {
 
     @Test
     void shouldReturnOneForSameLocations() {
-        double score = locationService.calculateLocationSimilarity(
-                "Damanhur",
-                "Damanhur"
-        );
+        assertEquals(1.0,
+                locationService.calculateLocationSimilarity(
+                        "Damanhur", "Damanhur"), 0.001);
+    }
 
-        assertEquals(1.0, score, 0.001);
+    @Test
+    void shouldReturnOneForSameWordsInDifferentOrder() {
+        assertEquals(1.0,
+                locationService.calculateLocationSimilarity(
+                        "Damanhur Beheira",
+                        "Beheira Damanhur"), 0.001);
     }
 
     @Test
     void shouldReturnZeroForDifferentLocations() {
-        double score = locationService.calculateLocationSimilarity(
-                "Damanhur",
-                "Alexandria"
-        );
-
-        assertEquals(0.0, score, 0.001);
+        assertEquals(0.0,
+                locationService.calculateLocationSimilarity(
+                        "Damanhur", "Alexandria"), 0.001);
     }
 
     @Test
-    void shouldReturnZeroWhenLocationIsNull() {
-        double score = locationService.calculateLocationSimilarity(
-                null,
-                "Damanhur"
-        );
+    void shouldReturnZeroWhenFirstLocationIsNull() {
+        assertEquals(0.0,
+                locationService.calculateLocationSimilarity(
+                        null, "Damanhur"), 0.001);
+    }
 
-        assertEquals(0.0, score, 0.001);
+    @Test
+    void shouldReturnZeroWhenSecondLocationIsNull() {
+        assertEquals(0.0,
+                locationService.calculateLocationSimilarity(
+                        "Damanhur", null), 0.001);
+    }
+
+    @Test
+    void shouldReturnZeroWhenLocationIsEmpty() {
+        assertEquals(0.0,
+                locationService.calculateLocationSimilarity(
+                        "", "Damanhur"), 0.001);
+    }
+
+    @Test
+    void shouldReturnZeroWhenLocationContainsOnlySpaces() {
+        assertEquals(0.0,
+                locationService.calculateLocationSimilarity(
+                        "   ", "Damanhur"), 0.001);
     }
 }

@@ -8,7 +8,7 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "likes")
+@Table(name = "likes", uniqueConstraints = {@UniqueConstraint(name = "uq_user_post_like", columnNames = {"userid", "postid"})})
 public class Like {
 
     @Id
@@ -59,3 +59,4 @@ public class Like {
         createdAt = LocalDateTime.now();
     }
 }
+

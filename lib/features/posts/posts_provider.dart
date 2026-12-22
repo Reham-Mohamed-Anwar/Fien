@@ -1,21 +1,47 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/network/api_client.dart';
+import 'package:flutter_riverpod/legacy.dart';
 
-final apiClientProvider = Provider<ApiClient>((ref) {
-  final api = ApiClient();
+import '../../core/providers/api_client_provider.dart';
+import 'models/post_model.dart';
 
-  ref.onDispose(() {
-    api.dispose();
-  });
-
-  return api;
-});
-
-final postsProvider =
-    FutureProvider<List<dynamic>>((ref) async {
+final postsProvider = FutureProvider<List<PostModel>>((ref) async {
   final api = ref.watch(apiClientProvider);
 
-  final response = await api.get('/posts');
+  final response = await api.getList('/api/posts');
 
-return response['posts'] as List<dynamic>;
+  return response
+      .map((post) => PostModel.fromJson(post as Map<String, dynamic>))
+      .toList();
+});
+
+final postLikeStatusProvider = FutureProvider.family<bool, int>((
+  ref,
+  postId,
+) async {
+  final api = ref.watch(apiClientProvider);
+  final response = await api.get('/api/posts/$postId/like/status');
+  return response['liked'] as bool? ?? false;
+});
+
+final postLikesCountProvider = FutureProvider.family<int, int>((
+  ref,
+  postId,
+) async {
+  final api = ref.watch(apiClientProvider);
+  final response = await api.get('/api/posts/$postId/like/count');
+  return (response['likesCount'] as num?)?.toInt() ?? 0;
+});
+
+final likeActionLoadingProvider = StateProvider.family<bool, int>(
+  (ref, postId) => false,
+);
+
+/// Posts created by the currently authenticated user.
+final myPostsProvider = FutureProvider<List<PostModel>>((ref) async {
+  final api = ref.watch(apiClientProvider);
+  final response = await api.getList('/api/posts/my-posts');
+
+  return response
+      .map((post) => PostModel.fromJson(post as Map<String, dynamic>))
+      .toList();
 });

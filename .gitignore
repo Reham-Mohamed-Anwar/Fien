@@ -1,4 +1,4 @@
-# Miscellaneous
+﻿# Miscellaneous
 *.class
 *.log
 *.pyc
@@ -51,3 +51,28 @@ app.*.map.json
 # Local configuration and secrets
 **/application-local.properties
 **/.env
+# Temporary files and backups
+*.bak
+*.backup
+backend-files.txt
+flutter-files.txt
+backend/startup-error.txt
+l10n_backup_*/
+/Fien/
+
+# Local uploads and temporary review files
+/backend/uploads/
+/backend/backend-review.txt
+/backend_profile_chat.txt
+/chat_files.txt
+/chat_missing_files.txt
+/district_import_review.csv
+/district_review.csv
+/flutter_inventory.txt
+/git-review.txt
+/location_files.txt
+/location_matches.txt
+/profile_flutter_files.txt
+/profile_posts_dependencies.txt
+/security-review.txt
+/backup_notification_match_*/

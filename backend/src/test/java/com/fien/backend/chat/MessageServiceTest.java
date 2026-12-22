@@ -329,7 +329,7 @@ class MessageServiceTest {
                 .thenReturn(Optional.of(participant));
 
         when(messageRepository
-                .countByConversationIdAndSenderIdNotAndSentAtAfter(
+                .countByConversationIdAndSenderIdNotAndDeletedAtIsNullAndSentAtAfter(
                         1L, 10L, lastSeenAt))
                 .thenReturn(3L);
 
@@ -348,7 +348,9 @@ class MessageServiceTest {
         when(participantRepository.findByConversationIdAndUserId(1L, 10L))
                 .thenReturn(Optional.of(participant));
 
-        when(messageRepository.countByConversationIdAndSenderIdNot(1L, 10L))
+        when(messageRepository
+                .countByConversationIdAndSenderIdNotAndDeletedAtIsNull(
+                        1L, 10L))
                 .thenReturn(5L);
 
         long count = service.getUnreadMessagesCount(1L, 10L);
@@ -368,4 +370,59 @@ class MessageServiceTest {
 
         verifyNoInteractions(messageRepository);
     }
+@Test
+void shouldNotNotifyDeletedReceiver() {
+    Conversation conversation = new Conversation();
+    conversation.setId(1L);
+
+    ConversationParticipant sender = new ConversationParticipant();
+    sender.setUserId(10L);
+
+    ConversationParticipant deletedReceiver = new ConversationParticipant();
+    deletedReceiver.setUserId(20L);
+    deletedReceiver.setDeletedAt(LocalDateTime.now());
+
+    when(conversationRepository.findById(1L))
+            .thenReturn(Optional.of(conversation));
+
+    when(participantRepository.findByConversationIdAndUserId(1L, 10L))
+            .thenReturn(Optional.of(sender));
+
+    when(participantRepository.findByConversationId(1L))
+            .thenReturn(List.of(sender, deletedReceiver));
+
+    when(messageRepository.save(any(Message.class)))
+            .thenAnswer(invocation -> invocation.getArgument(0));
+
+    service.createMessage(1L, 10L, "Hello!");
+
+    verify(notificationService, never()).createNotification(
+            any(Long.class),
+            any(String.class),
+            any(NotificationType.class)
+    );
+}
+
+@Test
+void shouldNotNotifyWhenMessageSavingFails() {
+    Conversation conversation = new Conversation();
+    conversation.setId(1L);
+
+    ConversationParticipant sender = new ConversationParticipant();
+    sender.setUserId(10L);
+
+    when(conversationRepository.findById(1L))
+            .thenReturn(Optional.of(conversation));
+
+    when(participantRepository.findByConversationIdAndUserId(1L, 10L))
+            .thenReturn(Optional.of(sender));
+
+    when(messageRepository.save(any(Message.class)))
+            .thenThrow(new RuntimeException("Database error"));
+
+    assertThrows(RuntimeException.class,
+            () -> service.createMessage(1L, 10L, "Hello!"));
+
+    verifyNoInteractions(notificationService);
+}
 }

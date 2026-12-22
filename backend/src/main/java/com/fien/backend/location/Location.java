@@ -2,6 +2,7 @@
 package com.fien.backend.location;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "locations")
@@ -18,8 +19,24 @@ public class Location {
     @Column(name = "city", nullable = false, length = 100)
     private String city;
 
-    @Column(name = "street", length = 255)
+    @Column(name = "street")
     private String street;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "administrative_unit_id")
+    private AdministrativeUnit administrativeUnit;
+
+    @Column(name = "building_number", length = 50)
+    private String buildingNumber;
+
+    @Column(name = "landmark", length = 250)
+    private String landmark;
+
+    @Column(name = "latitude", precision = 10, scale = 7)
+    private BigDecimal latitude;
+
+    @Column(name = "longitude", precision = 10, scale = 7)
+    private BigDecimal longitude;
 
     public Location() {
     }
@@ -50,5 +67,45 @@ public class Location {
 
     public void setStreet(String street) {
         this.street = street;
+    }
+
+    public AdministrativeUnit getAdministrativeUnit() {
+        return administrativeUnit;
+    }
+
+    public void setAdministrativeUnit(AdministrativeUnit administrativeUnit) {
+        this.administrativeUnit = administrativeUnit;
+    }
+
+    public String getBuildingNumber() {
+        return buildingNumber;
+    }
+
+    public void setBuildingNumber(String buildingNumber) {
+        this.buildingNumber = buildingNumber;
+    }
+
+    public String getLandmark() {
+        return landmark;
+    }
+
+    public void setLandmark(String landmark) {
+        this.landmark = landmark;
+    }
+
+    public BigDecimal getLatitude() {
+        return latitude;
+    }
+
+    public void setLatitude(BigDecimal latitude) {
+        this.latitude = latitude;
+    }
+
+    public BigDecimal getLongitude() {
+        return longitude;
+    }
+
+    public void setLongitude(BigDecimal longitude) {
+        this.longitude = longitude;
     }
 }

@@ -14,9 +14,26 @@ public class NotificationService {
         this.notificationRepository = notificationRepository;
     }
 
-    // Create a new notification
+    // Backward-compatible method for Chat and ordinary notifications.
     public Notification createNotification(
             Long recipientUserId,
+            String content,
+            NotificationType type) {
+
+        return createNotification(
+                recipientUserId,
+                null,
+                null,
+                content,
+                type
+        );
+    }
+
+    // Method for notifications linked to a post and an AI match.
+    public Notification createNotification(
+            Long recipientUserId,
+            Long postId,
+            Long matchId,
             String content,
             NotificationType type) {
 
@@ -39,8 +56,9 @@ public class NotificationService {
         }
 
         Notification notification = new Notification();
-
         notification.setRecipientUserId(recipientUserId);
+        notification.setPostId(postId);
+        notification.setMatchId(matchId);
         notification.setContent(content.trim());
         notification.setType(type);
         notification.setRead(false);
@@ -49,9 +67,7 @@ public class NotificationService {
         return notificationRepository.save(notification);
     }
 
-    // Get all notifications for a specific user
     public List<Notification> getUserNotifications(Long recipientUserId) {
-
         if (recipientUserId == null) {
             throw new IllegalArgumentException(
                     "Recipient user ID cannot be null"
@@ -62,7 +78,6 @@ public class NotificationService {
                 .findByRecipientUserIdOrderByCreatedAtDesc(recipientUserId);
     }
 
-    // Mark notification as read
     public Notification markAsRead(
             Long notificationId,
             Long recipientUserId) {
@@ -85,7 +100,6 @@ public class NotificationService {
                         "Notification not found"
                 ));
 
-        // Check notification ownership
         if (!recipientUserId.equals(notification.getRecipientUserId())) {
             throw new IllegalStateException(
                     "You are not allowed to access this notification"
@@ -93,7 +107,6 @@ public class NotificationService {
         }
 
         notification.markAsRead();
-
         return notificationRepository.save(notification);
     }
 }

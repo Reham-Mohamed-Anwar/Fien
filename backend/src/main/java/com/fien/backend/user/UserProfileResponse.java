@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 
 public class UserProfileResponse {
 
+    private Long userId;
     private String userName;
     private String email;
     private String phoneNum;
@@ -15,6 +16,7 @@ public class UserProfileResponse {
     private LocalDateTime createdAt;
 
     public UserProfileResponse(
+            Long userId,
             String userName,
             String email,
             String phoneNum,
@@ -23,6 +25,7 @@ public class UserProfileResponse {
             String profileImage,
             LocalDateTime createdAt) {
 
+        this.userId = userId;
         this.userName = userName;
         this.email = email;
         this.phoneNum = phoneNum;
@@ -32,6 +35,9 @@ public class UserProfileResponse {
         this.createdAt = createdAt;
     }
 
+    public Long getUserId() {
+        return userId;
+    }
 
     public String getUserName() {
         return userName;

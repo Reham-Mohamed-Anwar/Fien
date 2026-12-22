@@ -1,5 +1,6 @@
 package com.fien.backend.notification;
 
+import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -146,5 +147,62 @@ assertEquals(NotificationType.NEW_MESSAGE, notification.getType());        asser
 
         verify(notificationRepository).findById(1L);
         verify(notificationRepository, never()).save(any(Notification.class));
+    }
+@Test
+void shouldGetUserNotificationsSuccessfully() {
+
+    Notification notification = new Notification();
+    notification.setId(1L);
+    notification.setRecipientUserId(10L);
+    notification.setContent("You received a new message");
+    notification.setType(NotificationType.NEW_MESSAGE);
+    notification.setRead(false);
+
+    when(notificationRepository
+            .findByRecipientUserIdOrderByCreatedAtDesc(10L))
+            .thenReturn(List.of(notification));
+
+    List<Notification> result = service.getUserNotifications(10L);
+
+    assertEquals(1, result.size());
+    assertEquals(1L, result.get(0).getId());
+    assertEquals(10L, result.get(0).getRecipientUserId());
+
+    verify(notificationRepository)
+            .findByRecipientUserIdOrderByCreatedAtDesc(10L);
+}
+
+@Test
+void shouldRejectNullUserIdWhenGettingNotifications() {
+
+    assertThrows(
+            IllegalArgumentException.class,
+            () -> service.getUserNotifications(null)
+    );
+
+    verify(notificationRepository, never())
+            .findByRecipientUserIdOrderByCreatedAtDesc(any());
+}
+
+    @Test
+    void shouldCreateNotificationLinkedToPostAndMatch() {
+
+        Notification notification = service.createNotification(
+                10L,
+                20L,
+                30L,
+                "A possible match was found",
+                NotificationType.AI_MATCH
+        );
+
+        assertEquals(10L, notification.getRecipientUserId());
+        assertEquals(20L, notification.getPostId());
+        assertEquals(30L, notification.getMatchId());
+        assertEquals("A possible match was found", notification.getContent());
+        assertEquals(NotificationType.AI_MATCH, notification.getType());
+        assertFalse(notification.isRead());
+        assertNotNull(notification.getCreatedAt());
+
+        verify(notificationRepository).save(notification);
     }
 }

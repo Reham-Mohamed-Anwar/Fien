@@ -18,6 +18,9 @@ public class Notification {
     @Column(name = "postid")
     private Long postId;
 
+    @Column(name = "matchid")
+    private Long matchId;
+
     @Convert(converter = NotificationTypeConverter.class)
     @Column(name = "type")
     private NotificationType type;
@@ -33,58 +36,30 @@ public class Notification {
 
     public Notification() {}
 
-    public Long getId() {
-        return id;
-    }
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public Long getRecipientUserId() {
-        return recipientUserId;
-    }
-
+    public Long getRecipientUserId() { return recipientUserId; }
     public void setRecipientUserId(Long recipientUserId) {
         this.recipientUserId = recipientUserId;
     }
 
-    public Long getPostId() {
-        return postId;
-    }
+    public Long getPostId() { return postId; }
+    public void setPostId(Long postId) { this.postId = postId; }
 
-    public void setPostId(Long postId) {
-        this.postId = postId;
-    }
+    public Long getMatchId() { return matchId; }
+    public void setMatchId(Long matchId) { this.matchId = matchId; }
 
-    public NotificationType getType() {
-        return type;
-    }
+    public NotificationType getType() { return type; }
+    public void setType(NotificationType type) { this.type = type; }
 
-    public void setType(NotificationType type) {
-        this.type = type;
-    }
+    public String getContent() { return content; }
+    public void setContent(String content) { this.content = content; }
 
-    public String getContent() {
-        return content;
-    }
+    public boolean isRead() { return read; }
+    public void setRead(boolean read) { this.read = read; }
 
-    public void setContent(String content) {
-        this.content = content;
-    }
-
-    public boolean isRead() {
-        return read;
-    }
-
-    public void setRead(boolean read) {
-        this.read = read;
-    }
-
-    public LocalDateTime getCreatedAt() {
-        return createdAt;
-    }
-
+    public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
     }

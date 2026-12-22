@@ -10,6 +10,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -22,7 +23,7 @@ public class UserService {
     public UserService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            AuthenticationManager authenticationManager) {
+            @Qualifier("authenticationManager") AuthenticationManager authenticationManager) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
@@ -113,14 +114,15 @@ public class UserService {
                 ));
 
         return new UserProfileResponse(
-                user.getUserName(),
-                user.getEmail(),
-                user.getPhoneNum(),
-                user.getDateOfBirth(),
-                user.getGovernorate(),
-                user.getProfileImage(),
-                user.getCreatedAt()
-        );
+        user.getUserId(),
+        user.getUserName(),
+        user.getEmail(),
+        user.getPhoneNum(),
+        user.getDateOfBirth(),
+        user.getGovernorate(),
+        user.getProfileImage(),
+        user.getCreatedAt()
+);
     }
 
     // Update Current User Profile
@@ -150,6 +152,7 @@ public class UserService {
         }
 
         return new UserProfileResponse(
+                user.getUserId(),
                 user.getUserName(),
                 user.getEmail(),
                 user.getPhoneNum(),
@@ -165,9 +168,7 @@ public class UserService {
     public PublicUserProfileResponse getPublicUserProfile(Long userId) {
 
         NormalUser user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "User not found"
-                ));
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
         return new PublicUserProfileResponse(
                 user.getUserId(),
@@ -177,5 +178,6 @@ public class UserService {
                 user.getCreatedAt()
         );
     }
-    
+
 }
+
