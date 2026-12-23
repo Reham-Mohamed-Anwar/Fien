@@ -1,8 +1,10 @@
 
 package com.fien.backend.user;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public class RegisterRequest {
@@ -11,13 +13,15 @@ public class RegisterRequest {
     @Size(max = 100, message = "Username must not exceed 100 characters")
     private String userName;
 
-    @NotBlank(message = "Email is required")
     @Email(message = "Please provide a valid email")
     @Size(max = 200)
     private String email;
 
     @NotBlank(message = "Password is required")
     @Size(min = 8, max = 72, message = "Password must be between 8 and 72 characters")
+    @Pattern(
+            regexp = "(?s)(?=.*\\p{L})(?=.*\\p{Nd})(?=.*[^\\p{L}\\p{Nd}\\s]).*",
+            message = "Password must contain letters, numbers and symbols")
     private String password;
 
     @Size(max = 20)
@@ -31,6 +35,12 @@ public class RegisterRequest {
     private String governorate;
 
     public RegisterRequest() {
+    }
+
+    @AssertTrue(message = "An email or a phone number is required")
+    public boolean isContactProvided() {
+        return (email != null && !email.isBlank())
+                || (phoneNum != null && !phoneNum.isBlank());
     }
 
     public String getUserName() {

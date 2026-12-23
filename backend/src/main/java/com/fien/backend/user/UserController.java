@@ -14,6 +14,7 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 @RestController
@@ -78,11 +79,7 @@ public class UserController {
         );
 
         return ResponseEntity.ok(
-                Map.of(
-                        "message", "Login successful",
-                        "email", authentication.getName()
-                )
-        );
+                sessionInfo("Login successful", authentication));
     }
 
     // Get Current Logged-in User
@@ -90,11 +87,19 @@ public class UserController {
     public ResponseEntity<?> getCurrentUser(Authentication authentication) {
 
         return ResponseEntity.ok(
-                Map.of(
-                        "message", "Session is active",
-                        "email", authentication.getName()
-                )
-        );
+                sessionInfo("Session is active", authentication));
+    }
+
+    // The email is null for accounts that only have a phone number.
+    private Map<String, Object> sessionInfo(
+            String message,
+            Authentication authentication) {
+
+        Map<String, Object> info = new LinkedHashMap<>();
+        info.put("message", message);
+        info.put("email", userService.getSessionEmail(
+                authentication.getName()));
+        return info;
     }
 
     // Logout User

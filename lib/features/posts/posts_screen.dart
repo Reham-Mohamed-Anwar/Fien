@@ -4,12 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/providers/api_client_provider.dart';
 import '../../l10n/app_localizations.dart';
 import '../chat/chat_provider.dart';
 import 'models/post_model.dart';
+import 'category_labels.dart';
 import 'posts_provider.dart';
+import 'providers/categories_provider.dart';
+import 'widgets/info_banner.dart';
 
 class PostsScreen extends ConsumerStatefulWidget {
   const PostsScreen({super.key});
@@ -32,29 +36,6 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  String _categoryLabel(AppLocalizations l10n, String category) {
-    switch (category) {
-      case 'Bags':
-        return l10n.bags;
-      case 'Electronics':
-        return l10n.electronics;
-      case 'Accessories':
-        return l10n.accessories;
-      case 'Clothing':
-        return l10n.clothing;
-      case 'Books & Stationery':
-        return l10n.booksAndStationery;
-      case 'Keys & Others':
-        return l10n.keysAndOthers;
-      case 'Identification':
-        return l10n.identification;
-      case 'Official Documents':
-        return l10n.officialDocuments;
-      default:
-        return category;
-    }
   }
 
   String _formatDate(DateTime date) {
@@ -111,7 +92,12 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
     final governorates = posts.map((post) => post.governorate).toSet().toList()
       ..sort();
 
-    final categories = posts.map((post) => post.category).toSet().toList()
+    // Every category that can be browsed, even before it has any post.
+    final categories = {
+      for (final category in ref.read(categoriesProvider).value ?? const [])
+        category.categoryName,
+      ...posts.map((post) => post.category),
+    }.toList()
       ..sort();
 
     String? draftGovernorate = _selectedGovernorate;
@@ -245,7 +231,7 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
                       items: categories.map((category) {
                         return DropdownMenuItem<String>(
                           value: category,
-                          child: Text(_categoryLabel(l10n, category)),
+                          child: Text(categoryLabel(l10n, category)),
                         );
                       }).toList(),
                       onChanged: (value) {
@@ -283,13 +269,10 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
                         }
                       },
                       icon: const Icon(Icons.calendar_month_rounded),
-                      label: Expanded(
-                        child: Text(
-                          draftDateRange == null
-                              ? l10n.selectDateRange
-                              : _formatDateRange(draftDateRange!),
-                          textAlign: TextAlign.start,
-                        ),
+                      label: Text(
+                        draftDateRange == null
+                            ? l10n.selectDateRange
+                            : _formatDateRange(draftDateRange!),
                       ),
                     ),
 
@@ -368,7 +351,7 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
     if (_selectedCategory != null) {
       chips.add(
         InputChip(
-          label: Text(_categoryLabel(l10n, _selectedCategory!)),
+          label: Text(categoryLabel(l10n, _selectedCategory!)),
           onDeleted: () {
             setState(() {
               _selectedCategory = null;
@@ -406,6 +389,9 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final postsAsync = ref.watch(postsProvider);
+
+    // Loaded with the screen, so the filters are ready when they are opened.
+    ref.watch(categoriesProvider);
 
     return postsAsync.when(
       loading: () => Scaffold(
@@ -514,7 +500,7 @@ class _PostsScreenState extends ConsumerState<PostsScreen> {
                         padding: const EdgeInsets.only(bottom: 12),
                         child: PostCard(
                           post: filteredPosts[index],
-                          categoryLabel: _categoryLabel(
+                          categoryLabel: categoryLabel(
                             l10n,
                             filteredPosts[index].category,
                           ),
@@ -619,12 +605,18 @@ class PostCard extends ConsumerWidget {
   final PostModel post;
   final String categoryLabel;
   final AppLocalizations l10n;
+  final bool showFullDescription;
+
+  /// Called after the owner deleted this post.
+  final VoidCallback? onDeleted;
 
   const PostCard({
     super.key,
     required this.post,
     required this.categoryLabel,
     required this.l10n,
+    this.showFullDescription = false,
+    this.onDeleted,
   });
 
   Future<void> _openChat(BuildContext context, WidgetRef ref) async {
@@ -671,6 +663,92 @@ class PostCard extends ConsumerWidget {
     }
   }
 
+  Future<void> _toggleLike(BuildContext context, bool isLiked) async {
+    // The card may be gone before the request finishes, and the like state
+    // must still be refreshed and unlocked then.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final loading = container.read(likeActionLoadingProvider(post.id).notifier);
+
+    loading.state = true;
+
+    try {
+      final api = container.read(apiClientProvider);
+
+      if (isLiked) {
+        await api.delete('/api/posts/${post.id}/like');
+      } else {
+        await api.postVoid('/api/posts/${post.id}/like');
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update like: $e')),
+        );
+      }
+    } finally {
+      // Also after a failure, so the icon always shows what the server has
+      // for this user.
+      container.invalidate(postLikeStatusProvider(post.id));
+      container.invalidate(postLikesCountProvider(post.id));
+      loading.state = false;
+    }
+  }
+
+  Future<void> _deletePost(BuildContext context) async {
+    // The card is gone once the lists are loaded again.
+    final container = ProviderScope.containerOf(context, listen: false);
+    final messenger = ScaffoldMessenger.of(context);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.deletePostTitle),
+        content: Text(l10n.confirmDeletePost(post.title)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.cancelAction),
+          ),
+          FilledButton(
+            key: const ValueKey('confirm-action'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.deleteAction),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    String result;
+    var deleted = false;
+    try {
+      await container.read(apiClientProvider).delete('/api/posts/${post.id}');
+      deleted = true;
+      result = l10n.postDeleted;
+    } on ApiException catch (e) {
+      // Already gone, for example deleted on another device.
+      deleted = e.statusCode == 404;
+      result = deleted
+          ? l10n.postDeleted
+          : e.message ?? l10n.couldNotDeletePost;
+    } catch (_) {
+      result = l10n.couldNotDeletePost;
+    }
+
+    messenger.showSnackBar(SnackBar(content: Text(result)));
+
+    if (deleted && context.mounted) onDeleted?.call();
+    container
+      ..invalidate(postsProvider)
+      ..invalidate(myPostsProvider)
+      ..invalidate(postDetailsProvider(post.id));
+  }
+
   void _openPublicProfile(BuildContext context) {
     if (post.ownerId == null) return;
 
@@ -685,6 +763,7 @@ class PostCard extends ConsumerWidget {
     final likeStatusAsync = ref.watch(postLikeStatusProvider(post.id));
     final likesCountAsync = ref.watch(postLikesCountProvider(post.id));
     final isLiked = likeStatusAsync.value ?? false;
+    final isLikeUnknown = !likeStatusAsync.hasValue || likeStatusAsync.isLoading;
     final likesCount = likesCountAsync.value ?? post.likesCount;
     final isLikeLoading = ref.watch(likeActionLoadingProvider(post.id));
 
@@ -693,6 +772,9 @@ class PostCard extends ConsumerWidget {
     final statusLabel = isLost ? l10n.lost : l10n.found;
 
     final currentUserId = ref.watch(currentChatUserIdProvider);
+    // "Sensitive Item" is also a category name; it is not repeated.
+    final showSensitiveChip =
+        post.sensitive && categoryLabel != l10n.sensitiveItem;
     final isOwnPost =
         currentUserId != null &&
         post.ownerId != null &&
@@ -799,6 +881,48 @@ class PostCard extends ConsumerWidget {
               ],
             ),
 
+            if (showSensitiveChip || post.isMatched || post.isCompleted) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  if (showSensitiveChip)
+                    _StatusChip(
+                      icon: Icons.lock_outline_rounded,
+                      label: l10n.sensitiveItem,
+                      color: AppTheme.warning,
+                    ),
+                  if (post.isMatched)
+                    _StatusChip(
+                      icon: Icons.handshake_outlined,
+                      label: l10n.statusMatched,
+                      color: AppTheme.information,
+                    ),
+                  if (post.isCompleted)
+                    _StatusChip(
+                      icon: Icons.check_circle_outline_rounded,
+                      label: l10n.statusCompleted,
+                      color: AppTheme.success,
+                    ),
+                ],
+              ),
+            ],
+
+            if (post.sensitive && showFullDescription) ...[
+              const SizedBox(height: 12),
+              InfoBanner(
+                color: AppTheme.warning,
+                icon: Icons.lock_outline_rounded,
+                title: post.isPending && isOwnPost
+                    ? l10n.sensitivePendingTitle
+                    : l10n.sensitiveWarningTitle,
+                message: post.isPending && isOwnPost
+                    ? l10n.sensitivePendingHint
+                    : l10n.sensitiveVerifyHint,
+              ),
+            ],
+
             if (post.localImagePath != null || post.imageUrl != null) ...[
               const SizedBox(height: 14),
               ClipRRect(
@@ -845,8 +969,8 @@ class PostCard extends ConsumerWidget {
 
             Text(
               post.description,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
+              maxLines: showFullDescription ? null : 2,
+              overflow: showFullDescription ? null : TextOverflow.ellipsis,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -869,46 +993,9 @@ class PostCard extends ConsumerWidget {
                   ),
                 ),
                 IconButton(
-                  onPressed: isLikeLoading
+                  onPressed: isLikeLoading || isLikeUnknown
                       ? null
-                      : () async {
-                          ref
-                                  .read(
-                                    likeActionLoadingProvider(post.id).notifier,
-                                  )
-                                  .state =
-                              true;
-
-                          try {
-                            final api = ref.read(apiClientProvider);
-
-                            if (isLiked) {
-                              await api.delete('/api/posts/${post.id}/like');
-                            } else {
-                              await api.postVoid('/api/posts/${post.id}/like');
-                            }
-
-                            ref.invalidate(postLikeStatusProvider(post.id));
-                            ref.invalidate(postLikesCountProvider(post.id));
-                          } catch (e) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Could not update like: $e'),
-                                ),
-                              );
-                            }
-                          } finally {
-                            ref
-                                    .read(
-                                      likeActionLoadingProvider(
-                                        post.id,
-                                      ).notifier,
-                                    )
-                                    .state =
-                                false;
-                          }
-                        },
+                      : () => _toggleLike(context, isLiked),
                   icon: Icon(
                     isLiked
                         ? Icons.favorite_rounded
@@ -947,6 +1034,32 @@ class PostCard extends ConsumerWidget {
               ],
             ),
 
+            if (isOwnPost && !post.isCompleted) ...[
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => context.push('/posts/${post.id}/edit'),
+                      icon: const Icon(Icons.edit_outlined),
+                      label: Text(l10n.editPost),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _deletePost(context),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: theme.colorScheme.error,
+                      ),
+                      icon: const Icon(Icons.delete_outline),
+                      label: Text(l10n.deletePost),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+
             // Message button
             if (post.ownerId != null && !isOwnPost) ...[
               const SizedBox(height: 14),
@@ -961,6 +1074,46 @@ class PostCard extends ConsumerWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  const _StatusChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w600,
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

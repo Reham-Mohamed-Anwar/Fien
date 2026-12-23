@@ -1,6 +1,7 @@
 ﻿
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../chat/chat_provider.dart';
 import '../../l10n/app_localizations.dart';
 import 'models/notification_model.dart';
@@ -54,6 +55,48 @@ class _NotificationsScreenState
         ),
       );
     }
+  }
+
+  void _openNotification(NotificationModel notification) {
+    _markAsRead(notification);
+
+    if (notification.type == NotificationType.newMessage) {
+      final conversationId = notification.conversationId;
+
+      // Old notifications do not know their conversation.
+      if (conversationId == null) {
+        context.go('/chat');
+      } else {
+        context.push('/chat/$conversationId');
+      }
+      return;
+    }
+
+    final postId = notification.postId;
+    final matchId = notification.matchId;
+
+    // Handover updates, and old match notifications without a post.
+    if (matchId != null &&
+        (postId == null || notification.type == NotificationType.general)) {
+      context.push('/matches/$matchId');
+      return;
+    }
+
+    if (notification.type != NotificationType.aiMatch) return;
+
+    // The database clears the reference when the post is deleted.
+    if (postId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.postUnavailable),
+        ),
+      );
+      return;
+    }
+
+    context.push(
+      matchId == null ? '/posts/$postId' : '/posts/$postId?matchId=$matchId',
+    );
   }
 
   @override
@@ -149,7 +192,7 @@ class _NotificationsScreenState
                 ...notifications.map((notification) {
                   return _NotificationTile(
                     notification: notification,
-                    onTap: () => _markAsRead(notification),
+                    onTap: () => _openNotification(notification),
                   );
                 }),
               ],

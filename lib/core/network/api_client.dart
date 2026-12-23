@@ -2,6 +2,28 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:http/http.dart' as http;
 import 'dart:io';
+
+/// The server answered with a non-success status code.
+class ApiException implements Exception {
+  final int statusCode;
+  final String body;
+
+  const ApiException(this.statusCode, this.body);
+
+  /// The explanation sent by the server, or null when there is none.
+  String? get message {
+    try {
+      final message = (jsonDecode(body) as Map<String, dynamic>)['message'];
+      return message is String && message.isNotEmpty ? message : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  String toString() => 'Request failed: $statusCode - $body';
+}
+
 class ApiClient {
 
 
@@ -12,11 +34,16 @@ class ApiClient {
   String? _csrfToken;
   String _csrfHeaderName = 'X-XSRF-TOKEN';
 
+  // Override without editing code: --dart-define=API_BASE_URL=http://<ip>:8080
+  static const _configuredUrl = String.fromEnvironment('API_BASE_URL');
+
   ApiClient({String? baseUrl, http.Client? client})
       : baseUrl = baseUrl ??
-            (defaultTargetPlatform == TargetPlatform.windows
-                ? 'http://localhost:8080'
-                : 'http://192.168.1.37:8080'),
+            (_configuredUrl.isNotEmpty
+                ? _configuredUrl
+                : defaultTargetPlatform == TargetPlatform.windows
+                    ? 'http://localhost:8080'
+                    : 'http://192.168.100.7:8080'),
         _client = client ?? http.Client();
 
   Uri _url(String endpoint) => Uri.parse('$baseUrl$endpoint');
@@ -112,9 +139,7 @@ class ApiClient {
 
   void _checkResponse(http.Response response) {
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception(
-        'Request failed: ${response.statusCode} - ${response.body}',
-      );
+      throw ApiException(response.statusCode, response.body);
     }
   }
 
@@ -132,6 +157,8 @@ class ApiClient {
 
       _checkResponse(response);
       return jsonDecode(response.body) as Map<String, dynamic>;
+    } on ApiException {
+      rethrow;
     } catch (e) {
       throw Exception('API Error: $e');
     }
@@ -171,6 +198,8 @@ class ApiClient {
 
       if (response.body.isEmpty) return {};
       return jsonDecode(response.body) as Map<String, dynamic>;
+    } on ApiException {
+      rethrow;
     } catch (e) {
       throw Exception('API Error: $e');
     }
@@ -194,6 +223,8 @@ class ApiClient {
 
       if (response.body.isEmpty) return {};
       return jsonDecode(response.body) as Map<String, dynamic>;
+    } on ApiException {
+      rethrow;
     } catch (e) {
       throw Exception('API Error: $e');
     }
@@ -245,6 +276,8 @@ class ApiClient {
 
       _captureCookies(response);
       _checkResponse(response);
+    } on ApiException {
+      rethrow;
     } catch (e) {
       throw Exception('API Error: $e');
     }

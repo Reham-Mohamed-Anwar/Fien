@@ -2,7 +2,6 @@
 package com.fien.backend.chat;
 
 import com.fien.backend.notification.NotificationService;
-import com.fien.backend.notification.NotificationType;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -63,19 +62,23 @@ public class MessageService {
         conversation.setLastMessageAt(savedMessage.getSentAt());
         conversationRepository.save(conversation);
 
-        // Notify the other active participant
+        // Deleting or hiding is one-sided: a new message brings the same
+        // conversation back for the recipient and always notifies them.
         List<ConversationParticipant> participants =
                 participantRepository.findByConversationId(conversationId);
 
         for (ConversationParticipant otherParticipant : participants) {
 
-            if (!otherParticipant.getUserId().equals(senderId)
-                    && otherParticipant.getDeletedAt() == null) {
+            if (!otherParticipant.getUserId().equals(senderId)) {
 
-                notificationService.createNotification(
+                if (otherParticipant.restoreForNewMessage()) {
+                    participantRepository.save(otherParticipant);
+                }
+
+                notificationService.createMessageNotification(
                         otherParticipant.getUserId(),
-                        "You received a new message",
-                        NotificationType.NEW_MESSAGE
+                        conversationId,
+                        "You received a new message"
                 );
 
                 break;
@@ -99,10 +102,42 @@ public class MessageService {
             throw new IllegalArgumentException("Conversation not found");
         }
 
-        getActiveParticipant(conversationId, userId);
+        LocalDateTime visibleFrom =
+                getActiveParticipant(conversationId, userId).getVisibleFrom();
 
-        return messageRepository.findByConversationIdOrderBySentAtAsc(
-                conversationId);
+        return visibleFrom == null
+                ? messageRepository.findByConversationIdOrderBySentAtAsc(
+                        conversationId)
+                : messageRepository
+                        .findByConversationIdAndSentAtAfterOrderBySentAtAsc(
+                                conversationId, visibleFrom);
+    }
+
+    /** The user's app is asking for its conversations, so it has them now. */
+    @Transactional
+    public void markDelivered(Long userId) {
+        messageRepository.markDelivered(userId, LocalDateTime.now());
+    }
+
+    @Transactional
+    public void markSeen(Long conversationId, Long userId) {
+        messageRepository.markSeen(
+                conversationId, userId, LocalDateTime.now());
+    }
+
+    /** The latest message this participant can see, or null. */
+    @Transactional(readOnly = true)
+    public Message getLastVisibleMessage(ConversationParticipant participant) {
+
+        Long conversationId = participant.getConversationId();
+        LocalDateTime visibleFrom = participant.getVisibleFrom();
+
+        return visibleFrom == null
+                ? messageRepository.findFirstByConversationIdOrderBySentAtDesc(
+                        conversationId)
+                : messageRepository
+                        .findFirstByConversationIdAndSentAtAfterOrderBySentAtDesc(
+                                conversationId, visibleFrom);
     }
 
     @Transactional(readOnly = true)
@@ -120,9 +155,16 @@ public class MessageService {
         ConversationParticipant participant =
                 getActiveParticipant(conversationId, userId);
 
-        LocalDateTime lastSeenAt = participant.getLastSeenAt();
+        // Messages the user can no longer see never count as unread.
+        LocalDateTime unreadSince = participant.getLastSeenAt();
+        LocalDateTime visibleFrom = participant.getVisibleFrom();
 
-        if (lastSeenAt == null) {
+        if (unreadSince == null
+                || (visibleFrom != null && visibleFrom.isAfter(unreadSince))) {
+            unreadSince = visibleFrom;
+        }
+
+        if (unreadSince == null) {
             return messageRepository
                     .countByConversationIdAndSenderIdNotAndDeletedAtIsNull(
                             conversationId, userId);
@@ -130,7 +172,7 @@ public class MessageService {
 
         return messageRepository
                 .countByConversationIdAndSenderIdNotAndDeletedAtIsNullAndSentAtAfter(
-                        conversationId, userId, lastSeenAt);
+                        conversationId, userId, unreadSince);
     }
 
     @Transactional

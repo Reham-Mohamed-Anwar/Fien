@@ -10,12 +10,17 @@ import '../../l10n/app_localizations.dart';
 import '../../shared/providers/user_provider.dart';
 
 import '../../features/posts/posts_screen.dart';
+import '../../features/posts/screens/post_details_screen.dart';
+import '../../features/posts/screens/edit_post_screen.dart';
+import '../../features/matches/match_details_screen.dart';
 import '../../features/auth/auth_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/notifications/notifications_provider.dart';
 
+import '../../features/chat/chat_provider.dart';
 import '../../features/chat/conversations_screen.dart';
 import '../../features/chat/chat_details_screen.dart';
+import '../../features/chat/chat_link_screen.dart';
 import '../../features/chat/hidden_conversations_screen.dart';
 
 import '../../features/settings/settings_screen.dart';
@@ -26,7 +31,10 @@ import '../../features/admin/screens/admin_dashboard_screen.dart';
 import '../../features/posts/screens/create_post_screen.dart';
 import '../../features/posts/models/post_model.dart';
 
+final _rootNavigatorKey = GlobalKey<NavigatorState>();
+
 final GoRouter appRouter = GoRouter(
+  navigatorKey: _rootNavigatorKey,
   initialLocation: '/login',
   routes: [
     // Login
@@ -40,6 +48,32 @@ final GoRouter appRouter = GoRouter(
 
         return PublicUserProfileScreen(userId: userId);
       },
+    ),
+
+    // Post Details
+    GoRoute(
+      path: '/posts/:postId',
+      builder: (context, state) => PostDetailsScreen(
+        postId: int.parse(state.pathParameters['postId']!),
+        matchId: int.tryParse(state.uri.queryParameters['matchId'] ?? ''),
+      ),
+      routes: [
+        GoRoute(
+          path: 'edit',
+          builder: (context, state) => EditPostScreen(
+            postId: int.parse(state.pathParameters['postId']!),
+          ),
+        ),
+      ],
+    ),
+
+    // Match and handover
+    GoRoute(
+      path: '/matches/:matchId',
+      builder: (context, state) => MatchDetailsScreen(
+        matchId: int.parse(state.pathParameters['matchId']!),
+        fromChat: state.uri.queryParameters['fromChat'] == 'true',
+      ),
     ),
 
     // Admin
@@ -92,7 +126,20 @@ final GoRouter appRouter = GoRouter(
                       const HiddenConversationsScreen(),
                 ),
                 GoRoute(
+                  path: ':conversationId',
+                  parentNavigatorKey: _rootNavigatorKey,
+                  builder: (context, state) => ChatLinkScreen(
+                    conversationId: int.parse(
+                      state.pathParameters['conversationId']!,
+                    ),
+                  ),
+                ),
+                GoRoute(
                   path: ':conversationId/:otherUserId',
+                  // Chats are also opened from screens above the bottom
+                  // navigation (public profile, post details). Pushing the
+                  // shell a second time from there crashes the navigator.
+                  parentNavigatorKey: _rootNavigatorKey,
                   builder: (context, state) {
                     final conversationId = int.parse(
                       state.pathParameters['conversationId']!,
@@ -156,7 +203,7 @@ final GoRouter appRouter = GoRouter(
 );
 
 // Main Navigation Screen
-class MainNavigationScreen extends StatelessWidget {
+class MainNavigationScreen extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
 
   const MainNavigationScreen({super.key, required this.navigationShell});
@@ -169,8 +216,17 @@ class MainNavigationScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context)!;
+    final unreadMessages = ref.watch(
+      conversationsProvider.select(countUnreadMessages),
+    );
+
+    Widget chatIcon(IconData icon) => Badge.count(
+      count: unreadMessages,
+      isLabelVisible: unreadMessages > 0,
+      child: Icon(icon),
+    );
 
     return Scaffold(
       body: navigationShell,
@@ -189,8 +245,8 @@ class MainNavigationScreen extends StatelessWidget {
             label: l10n.browse,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.chat_bubble_outline_rounded),
-            selectedIcon: const Icon(Icons.chat_bubble_rounded),
+            icon: chatIcon(Icons.chat_bubble_outline_rounded),
+            selectedIcon: chatIcon(Icons.chat_bubble_rounded),
             label: l10n.chats,
           ),
           NavigationDestination(
@@ -229,7 +285,7 @@ class PlaceholderScreen extends ConsumerWidget {
     final userName = ref.watch(userNameProvider);
 
     final unreadCount = titleKey == 'home'
-        ? ref.watch(unreadNotificationsCountProvider)
+        ? ref.watch(notificationsProvider.select(countUnreadNotifications))
         : 0;
 
     return Scaffold(

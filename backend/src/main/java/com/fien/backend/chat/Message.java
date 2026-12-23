@@ -1,8 +1,14 @@
 package com.fien.backend.chat;
 
 import jakarta.persistence.*;
+
+import org.hibernate.annotations.DynamicUpdate;
+
 import java.time.LocalDateTime;
 
+// Only changed columns are written, so editing a message never undoes a
+// receipt that is saved at the same time.
+@DynamicUpdate
 @Entity
 @Table(name = "messages")
 public class Message {
@@ -29,6 +35,14 @@ public class Message {
 
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
+
+    /** When the message reached the other user's app. */
+    @Column(name = "delivered_at")
+    private LocalDateTime deliveredAt;
+
+    /** When the other user opened the chat with the message. */
+    @Column(name = "seen_at")
+    private LocalDateTime seenAt;
 
     public Message() {
     }
@@ -86,6 +100,14 @@ public class Message {
 
     public void setEditedAt(LocalDateTime editedAt) {
         this.editedAt = editedAt;
+    }
+
+    public LocalDateTime getDeliveredAt() {
+        return deliveredAt;
+    }
+
+    public LocalDateTime getSeenAt() {
+        return seenAt;
     }
 
     public LocalDateTime getDeletedAt() {

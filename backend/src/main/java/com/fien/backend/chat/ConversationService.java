@@ -4,7 +4,6 @@ package com.fien.backend.chat;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import com.fien.backend.user.NormalUser;
 import com.fien.backend.user.UserRepository;
@@ -17,20 +16,17 @@ public class ConversationService {
 
     private final ConversationRepository conversationRepository;
     private final ConversationParticipantRepository participantRepository;
-    private final MessageRepository messageRepository;
     private final MessageService messageService;
     private final UserRepository userRepository;
 
     public ConversationService(
             ConversationRepository conversationRepository,
             ConversationParticipantRepository participantRepository,
-            MessageRepository messageRepository,
             MessageService messageService,
             UserRepository userRepository
     ) {
         this.conversationRepository = conversationRepository;
         this.participantRepository = participantRepository;
-        this.messageRepository = messageRepository;
         this.messageService = messageService;
         this.userRepository = userRepository;
     }
@@ -38,16 +34,14 @@ public class ConversationService {
     // Open an existing conversation or create a new one from a public profile
     @Transactional
     public Conversation openConversationWithUser(
-            String currentUserEmail,
+            String principal,
             Long targetUserId
     ) {
-        if (currentUserEmail == null || currentUserEmail.isBlank()) {
+        if (principal == null || principal.isBlank()) {
             throw new IllegalArgumentException("Current user is required");
         }
 
-        NormalUser currentUser = userRepository.findByEmail(
-                currentUserEmail.trim().toLowerCase(Locale.ROOT)
-        ).orElseThrow(() ->
+        NormalUser currentUser = userRepository.findByPrincipal(principal).orElseThrow(() ->
                 new IllegalArgumentException("Current user not found"));
 
         if (targetUserId == null) {
@@ -57,7 +51,8 @@ public class ConversationService {
         return createConversation(currentUser.getUserId(), targetUserId);
     }
 
-    // Create a new conversation or reuse an existing active one
+    // Reuse the conversation between the two users, or create the first one.
+    // A conversation hidden or deleted by either side is still the same one.
     @Transactional
     public Conversation createConversation(Long userOneId, Long userTwoId) {
 
@@ -81,6 +76,9 @@ public class ConversationService {
             throw new IllegalArgumentException("One or both users not found");
         }
 
+        Conversation existingConversation = null;
+        ConversationParticipant myParticipation = null;
+
         for (ConversationParticipant participant :
                 participantRepository.findByUserId(userOneId)) {
 
@@ -93,30 +91,35 @@ public class ConversationService {
                 continue;
             }
 
-            ConversationParticipant otherParticipant = participants.stream()
-                    .filter(p -> p.getUserId().equals(userTwoId))
-                    .findFirst()
-                    .orElse(null);
+            boolean isWithOtherUser = participants.stream()
+                    .anyMatch(p -> p.getUserId().equals(userTwoId));
 
-            if (otherParticipant == null) {
+            if (!isWithOtherUser) {
                 continue;
             }
 
-            // Do not reuse a conversation deleted by either participant
-            if (participant.getDeletedAt() != null ||
-                    otherParticipant.getDeletedAt() != null) {
-                continue;
-            }
-
-            // Restore visibility for the current user only
-            if (participant.getHiddenAt() != null) {
-                participant.setHiddenAt(null);
-                participantRepository.save(participant);
-            }
-
-            return conversationRepository.findById(conversationId)
+            Conversation candidate = conversationRepository
+                    .findById(conversationId)
                     .orElseThrow(() ->
                             new IllegalArgumentException("Conversation not found"));
+
+            // Older versions could create several conversations for the same
+            // pair, so both users must always resolve to the same one.
+            if (existingConversation == null
+                    || isMoreRecent(candidate, existingConversation)) {
+                existingConversation = candidate;
+                myParticipation = participant;
+            }
+        }
+
+        if (existingConversation != null) {
+
+            // Restore visibility for the current user only
+            if (myParticipation.reopen()) {
+                participantRepository.save(myParticipation);
+            }
+
+            return existingConversation;
         }
 
         Conversation conversation =
@@ -138,6 +141,26 @@ public class ConversationService {
         participantRepository.save(participantTwo);
 
         return conversation;
+    }
+
+    private boolean isMoreRecent(Conversation a, Conversation b) {
+
+        int byActivity = lastActivity(a).compareTo(lastActivity(b));
+
+        return byActivity != 0
+                ? byActivity > 0
+                : a.getId() > b.getId();
+    }
+
+    private LocalDateTime lastActivity(Conversation conversation) {
+
+        if (conversation.getLastMessageAt() != null) {
+            return conversation.getLastMessageAt();
+        }
+
+        return conversation.getCreatedAt() != null
+                ? conversation.getCreatedAt()
+                : LocalDateTime.MIN;
     }
 
     // Hide conversation
@@ -176,17 +199,25 @@ public class ConversationService {
         ConversationParticipant participant =
                 getParticipant(conversationId, userId);
 
-        participant.setDeletedAt(LocalDateTime.now());
+        LocalDateTime now = LocalDateTime.now();
+
+        participant.setDeletedAt(now);
         participant.setHiddenAt(null);
+
+        // If a new message restores the conversation later, only messages
+        // received after the deletion should count as unread.
+        participant.setLastSeenAt(now);
 
         participantRepository.save(participant);
     }
 
     // Get active conversations
-    @Transactional(readOnly = true)
+    @Transactional
     public List<ConversationSummaryDTO> getMyConversations(Long userId) {
 
         validateUserId(userId);
+
+        messageService.markDelivered(userId);
 
         List<ConversationParticipant> participations =
                 participantRepository.findByUserId(userId);
@@ -211,6 +242,16 @@ public class ConversationService {
         sortConversations(summaries);
 
         return summaries;
+    }
+
+    // Get one conversation of this user, for example from a notification
+    @Transactional(readOnly = true)
+    public ConversationSummaryDTO getConversation(
+            Long conversationId,
+            Long userId) {
+
+        return buildConversationSummary(
+                getParticipant(conversationId, userId), userId);
     }
 
     // Get hidden conversations
@@ -255,6 +296,8 @@ public class ConversationService {
                 userId,
                 LocalDateTime.now()
         );
+
+        messageService.markSeen(conversationId, userId);
     }
 
     private ConversationParticipant getParticipant(
@@ -315,8 +358,7 @@ public class ConversationService {
         String otherUserName = otherUser.getUserName();
 
         Message lastMessage =
-                messageRepository.findFirstByConversationIdOrderBySentAtDesc(
-                        conversationId);
+                messageService.getLastVisibleMessage(myParticipation);
 
         long unreadCount =
                 messageService.getUnreadMessagesCount(conversationId, userId);

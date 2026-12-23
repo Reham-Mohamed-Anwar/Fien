@@ -7,6 +7,10 @@ class MessageModel {
   final DateTime? editedAt;
   final DateTime? deletedAt;
 
+  /// When the message reached the other user's app, and when they opened it.
+  final DateTime? deliveredAt;
+  final DateTime? seenAt;
+
   const MessageModel({
     required this.id,
     required this.conversationId,
@@ -15,6 +19,8 @@ class MessageModel {
     this.sentAt,
     this.editedAt,
     this.deletedAt,
+    this.deliveredAt,
+    this.seenAt,
   });
 
   factory MessageModel.fromJson(Map<String, dynamic> json) {
@@ -32,6 +38,8 @@ class MessageModel {
       deletedAt: json['deletedAt'] == null
           ? null
           : DateTime.tryParse(json['deletedAt'].toString()),
+      deliveredAt: DateTime.tryParse('${json['deliveredAt']}'),
+      seenAt: DateTime.tryParse('${json['seenAt']}'),
     );
   }
 

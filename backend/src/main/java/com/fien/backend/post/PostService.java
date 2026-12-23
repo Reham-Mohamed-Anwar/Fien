@@ -6,14 +6,17 @@ import com.fien.backend.category.CategoryRepository;
 import com.fien.backend.location.Location;
 import com.fien.backend.location.LocationRepository;
 import com.fien.backend.matching.PostMatchingWorkflowService;
+import com.fien.backend.matching.AIMatchRepository;
 import com.fien.backend.post.dto.CreatePostRequest;
 import com.fien.backend.post.dto.PostResponse;
 import com.fien.backend.post.dto.UpdatePostRequest;
 import com.fien.backend.user.NormalUser;
 import com.fien.backend.user.UserRepository;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -25,28 +28,31 @@ public class PostService {
     private final CategoryRepository categoryRepository;
     private final LocationRepository locationRepository;
     private final PostMatchingWorkflowService postMatchingWorkflowService;
+    private final AIMatchRepository aiMatchRepository;
 
     public PostService(
             PostRepository postRepository,
             UserRepository userRepository,
             CategoryRepository categoryRepository,
             LocationRepository locationRepository,
-            PostMatchingWorkflowService postMatchingWorkflowService) {
+            PostMatchingWorkflowService postMatchingWorkflowService,
+            AIMatchRepository aiMatchRepository) {
 
         this.postRepository = postRepository;
         this.userRepository = userRepository;
         this.categoryRepository = categoryRepository;
         this.locationRepository = locationRepository;
         this.postMatchingWorkflowService = postMatchingWorkflowService;
+        this.aiMatchRepository = aiMatchRepository;
     }
 
     // Create a new post and process AI matching
     @Transactional
     public PostResponse createPost(
             CreatePostRequest request,
-            String userEmail) {
+            String principal) {
 
-        NormalUser owner = userRepository.findByEmail(userEmail)
+        NormalUser owner = userRepository.findByPrincipal(principal)
                 .orElseThrow(() ->
                         new IllegalArgumentException("User not found"));
 
@@ -82,21 +88,21 @@ public class PostService {
         // Run AI matching immediately after saving the post.
         postMatchingWorkflowService.processNewPost(savedPost);
 
-        return toResponse(savedPost);
+        return PostResponse.from(savedPost);
     }
 
     // Get all posts created by the authenticated user
     @Transactional(readOnly = true)
-    public List<PostResponse> getMyPosts(String userEmail) {
+    public List<PostResponse> getMyPosts(String principal) {
 
-        NormalUser owner = userRepository.findByEmail(userEmail)
+        NormalUser owner = userRepository.findByPrincipal(principal)
                 .orElseThrow(() ->
                         new IllegalArgumentException("User not found"));
 
         return postRepository
                 .findAllByOwner_UserIdOrderByCreatedAtDesc(owner.getUserId())
                 .stream()
-                .map(this::toResponse)
+                .map(PostResponse::from)
                 .toList();
     }
 
@@ -131,7 +137,7 @@ public class PostService {
         }
 
         return posts.stream()
-                .map(this::toResponse)
+                .map(PostResponse::from)
                 .toList();
     }
 
@@ -143,8 +149,34 @@ public class PostService {
                         List.of(PostStatus.PUBLISHED, PostStatus.MATCHED)
                 )
                 .stream()
-                .map(this::toResponse)
+                .map(PostResponse::from)
                 .toList();
+    }
+
+    private boolean isPublic(Post post) {
+        return post.getStatus() == PostStatus.PUBLISHED
+                || post.getStatus() == PostStatus.MATCHED;
+    }
+
+    // Get one post: public posts for everyone, any other post only for its
+    // owner and for the owner of a post it was matched with
+    @Transactional(readOnly = true)
+    public PostResponse getPost(Long postId, String principal) {
+
+        Long userId = userRepository.findByPrincipal(principal)
+                .map(NormalUser::getUserId)
+                .orElse(null);
+
+        return postRepository.findById(postId)
+                .filter(post -> isPublic(post)
+                        || post.getOwner().getUserId().equals(userId)
+                        || aiMatchRepository.isMatchedWithPostOf(
+                                postId, userId))
+                .map(PostResponse::from)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Post is no longer available"
+                ));
     }
 
     // Update an existing post
@@ -152,18 +184,28 @@ public class PostService {
     public PostResponse updatePost(
             Long postId,
             UpdatePostRequest request,
-            String userEmail) {
+            String principal) {
 
-        NormalUser owner = userRepository.findByEmail(userEmail)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("User not found"));
+        // Locked, so a handover cannot complete the post during the update.
+        Post post = postRepository.findByIdForUpdate(postId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Post is no longer available"
+                ));
 
-        Post post = postRepository
-                .findByPostIdAndOwner_UserId(postId, owner.getUserId())
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Post not found or you are not the owner"
-                        ));
+        if (!post.getOwner().getUserId().toString().equals(principal)) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You can only edit your own posts"
+            );
+        }
+
+        if (post.getStatus() == PostStatus.COMPLETED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "A completed post cannot be edited"
+            );
+        }
 
         Category category = categoryRepository.findById(
                 request.getCategoryId()
@@ -181,6 +223,13 @@ public class PostService {
                 request.getImageReference()
         );
 
+        // Sensitive posts used to be saved as private, pending posts. Saving
+        // one again publishes it; its owner decides, not a migration.
+        if (post.getStatus() == PostStatus.PENDING
+                && post.getCategory().isSensitive()) {
+            post.setStatus(PostStatus.PUBLISHED);
+        }
+
         post.setTitle(request.getTitle());
         post.setDescription(request.getDescription());
         post.setPostDate(request.getPostDate());
@@ -188,25 +237,7 @@ public class PostService {
         post.setLocation(location);
         post.setImageReference(request.getImageReference());
 
-        return toResponse(post);
-    }
-
-    // Delete a post owned by the authenticated user
-    @Transactional
-    public void deletePost(Long postId, String userEmail) {
-
-        NormalUser owner = userRepository.findByEmail(userEmail)
-                .orElseThrow(() ->
-                        new IllegalArgumentException("User not found"));
-
-        Post post = postRepository
-                .findByPostIdAndOwner_UserId(postId, owner.getUserId())
-                .orElseThrow(() ->
-                        new IllegalArgumentException(
-                                "Post not found or you are not the owner"
-                        ));
-
-        postRepository.delete(post);
+        return PostResponse.from(post);
     }
 
     // Validate sensitive categories
@@ -229,35 +260,5 @@ public class PostService {
                 );
             }
         }
-    }
-
-    // Convert Post entity to PostResponse
-    private PostResponse toResponse(Post post) {
-
-        NormalUser owner = post.getOwner();
-
-        return new PostResponse(
-                post.getPostId(),
-                post.getType(),
-                post.getTitle(),
-                post.getDescription(),
-                post.getPostDate(),
-                post.getCategory().getCategoryId(),
-                post.getCategory().getCategoryName(),
-                post.getLocation().getId(),
-                post.getLocation().getGovernorate(),
-                post.getLocation().getCity(),
-                post.getLocation().getStreet(),
-                post.getStatus(),
-                post.getImageReference(),
-
-                // Post owner information
-                owner.getUserId(),
-                owner.getUserName(),
-                owner.getProfileImage(),
-
-                post.getCreatedAt(),
-                post.getUpdatedAt()
-        );
     }
 }

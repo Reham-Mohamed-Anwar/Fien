@@ -6,11 +6,11 @@ class AuthRepository {
   AuthRepository(this.api);
 
   Future<Map<String, dynamic>> login({
-    required String email,
+    required String login,
     required String password,
   }) {
     return api.post('/api/auth/login', body: {
-      'email': email.trim(),
+      'login': login.trim(),
       'password': password,
     });
   }
@@ -19,7 +19,7 @@ class AuthRepository {
     required String userName,
     required String email,
     required String password,
-    String? phoneNum,
+    required String phoneNum,
     required String dateOfBirth,
     required String governorate,
   }) {
@@ -27,7 +27,7 @@ class AuthRepository {
       'userName': userName.trim(),
       'email': email.trim(),
       'password': password,
-      'phoneNum': phoneNum?.trim() ?? '',
+      'phoneNum': phoneNum.trim(),
       'dateOfBirth': dateOfBirth.trim(),
       'governorate': governorate.trim(),
     });

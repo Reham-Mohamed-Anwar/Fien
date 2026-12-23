@@ -5,9 +5,11 @@ import '../models/user_profile.dart';
 import '../providers/profile_provider.dart';
 
 import 'package:go_router/go_router.dart';
+import '../../../core/network/api_client.dart';
 import '../../auth/auth_provider.dart';
 import '../../chat/chat_provider.dart';
 import '../../../shared/providers/user_provider.dart';
+import '../../../shared/widgets/governorate_field.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -56,9 +58,7 @@ class ProfileScreen extends ConsumerWidget {
                 '${profile.dateOfBirth!.month.toString().padLeft(2, '0')}-'
                 '${profile.dateOfBirth!.day.toString().padLeft(2, '0')}',
     );
-    final governorateController = TextEditingController(
-      text: profile.governorate ?? '',
-    );
+    var governorate = profile.governorate;
 
     final formKey = GlobalKey<FormState>();
 
@@ -104,6 +104,10 @@ class ProfileScreen extends ConsumerWidget {
                             if ((value ?? '').length > 20) {
                               return 'Maximum 20 characters';
                             }
+                            if (profile.email.isEmpty &&
+                                (value ?? '').trim().isEmpty) {
+                              return 'You log in with this number';
+                            }
                             return null;
                           },
                         ),
@@ -139,18 +143,10 @@ class ProfileScreen extends ConsumerWidget {
                           },
                         ),
                         const SizedBox(height: 16),
-                        TextFormField(
-                          controller: governorateController,
-                          decoration: const InputDecoration(
-                            labelText: 'Governorate',
-                            border: OutlineInputBorder(),
-                          ),
-                          validator: (value) {
-                            if ((value ?? '').length > 100) {
-                              return 'Maximum 100 characters';
-                            }
-                            return null;
-                          },
+                        GovernorateField(
+                          value: governorate,
+                          onChanged: (value) =>
+                              setDialogState(() => governorate = value),
                         ),
                       ],
                     ),
@@ -178,9 +174,7 @@ class ProfileScreen extends ConsumerWidget {
                           dateOfBirth: dateText.isEmpty
                               ? null
                               : DateTime.tryParse(dateText),
-                          governorate: governorateController.text.trim().isEmpty
-                              ? null
-                              : governorateController.text.trim(),
+                          governorate: governorate,
                           profileImage: profile.profileImage,
                           createdAt: profile.createdAt,
                         ),
@@ -207,15 +201,17 @@ class ProfileScreen extends ConsumerWidget {
     } catch (error) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not update profile: $error')),
+          SnackBar(
+            content: Text(
+              'Could not update profile: '
+              '${(error is ApiException ? error.message : null) ?? error}',
+            ),
+          ),
         );
       }
-    } finally {
-      nameController.dispose();
-      phoneController.dispose();
-      dateController.dispose();
-      governorateController.dispose();
     }
+    // The controllers are not disposed here: the dialog still uses them while
+    // it is closing. They are released together with it.
   }
 
   Widget _profileField(
@@ -278,7 +274,7 @@ class ProfileScreen extends ConsumerWidget {
 
         Center(
           child: Text(
-            profile.email,
+            profile.email.isEmpty ? profile.phoneNum ?? '' : profile.email,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
         ),

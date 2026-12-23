@@ -115,4 +115,40 @@ public class ConversationParticipant {
     public void setVisibleFrom(LocalDateTime visibleFrom) {
         this.visibleFrom = visibleFrom;
     }
+
+    /**
+     * Shows the conversation again because this user opened it. Messages the
+     * user deleted stay hidden for them; a hidden conversation keeps its
+     * history, exactly like unhiding it from the hidden list.
+     *
+     * @return true if the conversation was not visible before
+     */
+    public boolean reopen() {
+        return restore(deletedAt);
+    }
+
+    /**
+     * Shows the conversation again because the other user sent a message. It
+     * starts over for this user: only messages sent after they hid or deleted
+     * it are visible to them.
+     *
+     * @return true if the conversation was not visible before
+     */
+    public boolean restoreForNewMessage() {
+        return restore(deletedAt != null ? deletedAt : hiddenAt);
+    }
+
+    private boolean restore(LocalDateTime cutoff) {
+        if (hiddenAt == null && deletedAt == null) {
+            return false;
+        }
+
+        if (cutoff != null) {
+            visibleFrom = cutoff;
+        }
+
+        hiddenAt = null;
+        deletedAt = null;
+        return true;
+    }
 }

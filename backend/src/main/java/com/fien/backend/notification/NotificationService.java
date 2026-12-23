@@ -14,18 +14,34 @@ public class NotificationService {
         this.notificationRepository = notificationRepository;
     }
 
-    // Backward-compatible method for Chat and ordinary notifications.
+    // Ordinary notifications that open nothing.
     public Notification createNotification(
             Long recipientUserId,
             String content,
             NotificationType type) {
 
-        return createNotification(
+        return save(recipientUserId, null, null, null, content, type);
+    }
+
+    // A new chat message; the conversation is what the notification opens.
+    public Notification createMessageNotification(
+            Long recipientUserId,
+            Long conversationId,
+            String content) {
+
+        if (conversationId == null) {
+            throw new IllegalArgumentException(
+                    "Conversation ID cannot be null"
+            );
+        }
+
+        return save(
                 recipientUserId,
                 null,
                 null,
+                conversationId,
                 content,
-                type
+                NotificationType.NEW_MESSAGE
         );
     }
 
@@ -34,6 +50,17 @@ public class NotificationService {
             Long recipientUserId,
             Long postId,
             Long matchId,
+            String content,
+            NotificationType type) {
+
+        return save(recipientUserId, postId, matchId, null, content, type);
+    }
+
+    private Notification save(
+            Long recipientUserId,
+            Long postId,
+            Long matchId,
+            Long conversationId,
             String content,
             NotificationType type) {
 
@@ -59,6 +86,7 @@ public class NotificationService {
         notification.setRecipientUserId(recipientUserId);
         notification.setPostId(postId);
         notification.setMatchId(matchId);
+        notification.setConversationId(conversationId);
         notification.setContent(content.trim());
         notification.setType(type);
         notification.setRead(false);

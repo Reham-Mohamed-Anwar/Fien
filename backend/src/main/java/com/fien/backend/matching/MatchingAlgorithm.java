@@ -12,6 +12,8 @@ public class MatchingAlgorithm {
     private static final double LOCATION_WEIGHT = 0.25;
     private static final double DATE_WEIGHT = 0.10;
 
+    private static final String OTHER_CATEGORY = "Other";
+
     private final TextSimilarityService textSimilarityService;
     private final LocationSimilarityService locationSimilarityService;
     private final DateSimilarityService dateSimilarityService;
@@ -107,6 +109,21 @@ public class MatchingAlgorithm {
         }
     }
 
+    // "Other" means the user could not classify the item, so it is compared with
+    // every category and the remaining details decide.
+    private boolean areCategoriesCompatible(String lost, String found) {
+        if (lost == null || found == null) {
+            return false;
+        }
+
+        String lostName = lost.trim();
+        String foundName = found.trim();
+
+        return lostName.equalsIgnoreCase(foundName)
+                || lostName.equalsIgnoreCase(OTHER_CATEGORY)
+                || foundName.equalsIgnoreCase(OTHER_CATEGORY);
+    }
+
 public double calculateMatchScoreWithCategory(
         String lostCategory,
         String foundCategory,
@@ -119,8 +136,7 @@ public double calculateMatchScoreWithCategory(
         LocalDate lostDate,
         LocalDate foundDate) {
 
-    if (lostCategory == null || foundCategory == null
-            || !lostCategory.trim().equalsIgnoreCase(foundCategory.trim())) {
+    if (!areCategoriesCompatible(lostCategory, foundCategory)) {
         return 0.0;
     }
 

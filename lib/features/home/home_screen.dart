@@ -8,7 +8,9 @@ import '../../l10n/app_localizations.dart';
 import '../../shared/providers/user_provider.dart';
 import '../notifications/notifications_provider.dart';
 import '../posts/models/post_model.dart';
+import '../posts/category_labels.dart';
 import '../posts/posts_provider.dart';
+import '../posts/providers/categories_provider.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -21,37 +23,20 @@ class HomeScreen extends ConsumerWidget {
 
     final userName = ref.watch(userNameProvider);
     final postsAsync = ref.watch(postsProvider);
-    final posts = (postsAsync.asData?.value ?? <PostModel>[])
+    // The server returns the newest published first. Sorting by post.date (the
+    // day the item was lost or found) would bury a new post about an older day.
+    final posts = (postsAsync.value ?? <PostModel>[])
         .where((post) => !post.isCompleted)
-        .toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
+        .toList();
 
     final lostCount =
         posts.where((post) => post.type == PostType.lost).length;
     final foundCount =
         posts.where((post) => post.type == PostType.found).length;
 
-    final unreadCount = ref.watch(unreadNotificationsCountProvider);
+    final unreadCount = ref.watch(notificationsProvider.select(countUnreadNotifications));
 
-    final categories = [
-      _CategoryItem(l10n.bags, Icons.backpack_outlined),
-      _CategoryItem(l10n.electronics, Icons.devices_outlined),
-      _CategoryItem(l10n.accessories, Icons.watch_outlined),
-      _CategoryItem(l10n.clothing, Icons.checkroom_outlined),
-      _CategoryItem(
-        l10n.booksAndStationery,
-        Icons.menu_book_outlined,
-      ),
-      _CategoryItem(l10n.keysAndOthers, Icons.key_outlined),
-      _CategoryItem(
-        l10n.identification,
-        Icons.badge_outlined,
-      ),
-      _CategoryItem(
-        l10n.officialDocuments,
-        Icons.description_outlined,
-      ),
-    ];
+    final categories = ref.watch(categoriesProvider).value ?? const [];
 
     return Scaffold(
       appBar: AppBar(
@@ -190,14 +175,14 @@ class HomeScreen extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(16),
                               ),
                               child: Icon(
-                                category.icon,
+                                categoryIcon(category.categoryName),
                                 color: AppTheme.egyptianTeal,
                                 size: 26,
                               ),
                             ),
                             const SizedBox(height: 7),
                             Text(
-                              category.title,
+                              categoryLabel(l10n, category.categoryName),
                               maxLines: 2,
                               textAlign: TextAlign.center,
                               overflow: TextOverflow.ellipsis,
@@ -517,7 +502,10 @@ class _RecentPostCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          post.category,
+                          categoryLabel(
+                            AppLocalizations.of(context)!,
+                            post.category,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodySmall,
@@ -543,14 +531,6 @@ class _RecentPostCard extends StatelessWidget {
     final month = date.month.toString().padLeft(2, '0');
     return '$day/$month/${date.year}';
   }
-}
-
-// Category Item
-class _CategoryItem {
-  final String title;
-  final IconData icon;
-
-  const _CategoryItem(this.title, this.icon);
 }
 
 // Empty Posts Message

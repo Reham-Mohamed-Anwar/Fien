@@ -2,7 +2,6 @@
 package com.fien.backend.chat;
 
 import com.fien.backend.notification.NotificationService;
-import com.fien.backend.notification.NotificationType;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -83,17 +82,13 @@ class MessageServiceTest {
         verify(messageRepository).save(any(Message.class));
         verify(conversationRepository).save(conversation);
 
-        verify(notificationService).createNotification(
+        verify(notificationService).createMessageNotification(
                 20L,
-                "You received a new message",
-                NotificationType.NEW_MESSAGE
+                1L,
+                "You received a new message"
         );
 
-        verify(notificationService, never()).createNotification(
-                10L,
-                "You received a new message",
-                NotificationType.NEW_MESSAGE
-        );
+        verifyNoMoreInteractions(notificationService);
     }
 
     @Test
@@ -371,7 +366,7 @@ class MessageServiceTest {
         verifyNoInteractions(messageRepository);
     }
 @Test
-void shouldNotNotifyDeletedReceiver() {
+void shouldRestoreConversationAndNotifyReceiverWhoDeletedIt() {
     Conversation conversation = new Conversation();
     conversation.setId(1L);
 
@@ -381,6 +376,7 @@ void shouldNotNotifyDeletedReceiver() {
     ConversationParticipant deletedReceiver = new ConversationParticipant();
     deletedReceiver.setUserId(20L);
     deletedReceiver.setDeletedAt(LocalDateTime.now());
+    deletedReceiver.setHiddenAt(LocalDateTime.now());
 
     when(conversationRepository.findById(1L))
             .thenReturn(Optional.of(conversation));
@@ -396,10 +392,14 @@ void shouldNotNotifyDeletedReceiver() {
 
     service.createMessage(1L, 10L, "Hello!");
 
-    verify(notificationService, never()).createNotification(
-            any(Long.class),
-            any(String.class),
-            any(NotificationType.class)
+    assertNull(deletedReceiver.getDeletedAt());
+    assertNull(deletedReceiver.getHiddenAt());
+    verify(participantRepository).save(deletedReceiver);
+
+    verify(notificationService).createMessageNotification(
+            20L,
+            1L,
+            "You received a new message"
     );
 }
 

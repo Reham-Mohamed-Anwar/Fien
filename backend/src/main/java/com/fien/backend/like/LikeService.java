@@ -6,8 +6,6 @@ import com.fien.backend.post.PostRepository;
 import com.fien.backend.user.NormalUser;
 import com.fien.backend.user.UserRepository;
 
-import java.util.Locale;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,10 +30,10 @@ public class LikeService {
 
     // Add a like to a post
     @Transactional
-    public void addLike(Long postId, String userEmail) {
+    public void addLike(Long postId, String principal) {
 
         NormalUser user = userRepository
-                .findByEmail(userEmail.trim().toLowerCase(Locale.ROOT))
+                .findByPrincipal(principal)
                 .orElseThrow(() ->
                         new IllegalArgumentException("User not found"));
 
@@ -68,10 +66,10 @@ public class LikeService {
 
     // Remove the user's like from a post
     @Transactional
-    public void removeLike(Long postId, String userEmail) {
+    public void removeLike(Long postId, String principal) {
 
         NormalUser user = userRepository
-                .findByEmail(userEmail.trim().toLowerCase(Locale.ROOT))
+                .findByPrincipal(principal)
                 .orElseThrow(() ->
                         new IllegalArgumentException("User not found"));
 
@@ -112,10 +110,10 @@ public class LikeService {
 
     // Check if the authenticated user liked a post
     @Transactional(readOnly = true)
-    public boolean hasUserLikedPost(Long postId, String userEmail) {
+    public boolean hasUserLikedPost(Long postId, String principal) {
 
         NormalUser user = userRepository
-                .findByEmail(userEmail.trim().toLowerCase(Locale.ROOT))
+                .findByPrincipal(principal)
                 .orElseThrow(() ->
                         new IllegalArgumentException("User not found"));
 

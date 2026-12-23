@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/providers/api_client_provider.dart';
 import '../../chat/chat_provider.dart';
 import '../../posts/models/post_model.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../posts/category_labels.dart';
 import '../models/public_user_profile_model.dart';
 import '../providers/public_user_profile_provider.dart';
 
@@ -148,7 +151,11 @@ class PublicUserProfileScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildPostCard(BuildContext context, PostModel post) {
+  Widget _buildPostCard(
+    BuildContext context,
+    WidgetRef ref,
+    PostModel post,
+  ) {
     final theme = Theme.of(context);
 
     return Card(
@@ -160,7 +167,9 @@ class PublicUserProfileScreen extends ConsumerWidget {
           if (post.imageUrl != null &&
               post.imageUrl!.isNotEmpty)
             Image.network(
-              post.imageUrl!,
+              Uri.parse(
+                ref.read(apiClientProvider).baseUrl,
+              ).resolve(post.imageUrl!).toString(),
               width: double.infinity,
               height: 190,
               fit: BoxFit.cover,
@@ -194,7 +203,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
                               : theme.colorScheme.secondaryContainer,
                     ),
                     const Spacer(),
-                    if (post.isCompleted)
+                    if (post.isMatched)
                       const Chip(
                         label: Text('MATCHED'),
                       ),
@@ -219,7 +228,10 @@ class PublicUserProfileScreen extends ConsumerWidget {
                   children: [
                     const Icon(Icons.category_outlined, size: 17),
                     const SizedBox(width: 5),
-                    Expanded(child: Text(post.category)),
+                    Expanded(child: Text(categoryLabel(
+                            AppLocalizations.of(context)!,
+                            post.category,
+                          ))),
                   ],
                 ),
 
@@ -296,7 +308,7 @@ class PublicUserProfileScreen extends ConsumerWidget {
 
         return Column(
           children: posts
-              .map((post) => _buildPostCard(context, post))
+              .map((post) => _buildPostCard(context, ref, post))
               .toList(),
         );
       },

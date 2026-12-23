@@ -115,9 +115,10 @@ public class PostMatchingWorkflowService {
                     + " / "
                     + foundPost.getTitle();
 
+            // Each owner is pointed to the other user's matching post.
             notificationService.createNotification(
                     lostPost.getOwner().getUserId(),
-                    lostPost.getPostId(),
+                    foundPost.getPostId(),
                     match.getId(),
                     message,
                     NotificationType.AI_MATCH
@@ -125,7 +126,7 @@ public class PostMatchingWorkflowService {
 
             notificationService.createNotification(
                     foundPost.getOwner().getUserId(),
-                    foundPost.getPostId(),
+                    lostPost.getPostId(),
                     match.getId(),
                     message,
                     NotificationType.AI_MATCH
@@ -135,7 +136,7 @@ public class PostMatchingWorkflowService {
             aiMatchRepository.save(match);
         }
 
-        // Matching does not change the post's publication status.
+        // Every post, sensitive or not, is published without an approval step.
         newPost.setStatus(PostStatus.PUBLISHED);
         postRepository.save(newPost);
     }

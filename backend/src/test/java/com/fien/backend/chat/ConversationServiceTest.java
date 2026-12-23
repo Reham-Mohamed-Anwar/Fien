@@ -32,7 +32,6 @@ class ConversationServiceTest {
     private final ConversationService service = new ConversationService(
             conversationRepository,
             participantRepository,
-            messageRepository,
             messageService,
             userRepository
     );
@@ -76,7 +75,6 @@ class ConversationServiceTest {
         verifyNoInteractions(
                 conversationRepository,
                 participantRepository,
-                messageRepository,
                 messageService,
             userRepository
     );
@@ -91,7 +89,6 @@ class ConversationServiceTest {
         verifyNoInteractions(
                 conversationRepository,
                 participantRepository,
-                messageRepository,
                 messageService,
             userRepository
     );
@@ -133,40 +130,83 @@ class ConversationServiceTest {
                 .save(any(ConversationParticipant.class));
     }
 
+    private ConversationParticipant participant(
+            Long conversationId, Long userId) {
+
+        ConversationParticipant participant = new ConversationParticipant();
+        participant.setConversationId(conversationId);
+        participant.setUserId(userId);
+        return participant;
+    }
+
+    private Conversation existingConversation(
+            Long id,
+            java.time.LocalDateTime lastMessageAt,
+            ConversationParticipant one,
+            ConversationParticipant two) {
+
+        Conversation conversation = new Conversation();
+        conversation.setId(id);
+        conversation.setLastMessageAt(lastMessageAt);
+
+        when(participantRepository.findByConversationId(id))
+                .thenReturn(List.of(one, two));
+        when(conversationRepository.findById(id))
+                .thenReturn(Optional.of(conversation));
+
+        return conversation;
+    }
+
     @Test
-    void shouldCreateNewConversationIfOldOneWasDeleted() {
+    void shouldReuseAndRestoreConversationDeletedByCurrentUser() {
 
-        ConversationParticipant participantOne =
-                new ConversationParticipant();
-        participantOne.setConversationId(1L);
-        participantOne.setUserId(10L);
-        participantOne.setDeletedAt(java.time.LocalDateTime.now());
+        ConversationParticipant me = participant(1L, 10L);
+        me.setDeletedAt(java.time.LocalDateTime.now());
+        ConversationParticipant other = participant(1L, 20L);
 
-        ConversationParticipant participantTwo =
-                new ConversationParticipant();
-        participantTwo.setConversationId(1L);
-        participantTwo.setUserId(20L);
+        when(participantRepository.findByUserId(10L)).thenReturn(List.of(me));
+        existingConversation(1L, java.time.LocalDateTime.now(), me, other);
+
+        assertEquals(1L, service.createConversation(10L, 20L).getId());
+
+        assertNull(me.getDeletedAt());
+        verify(participantRepository).save(me);
+        verify(conversationRepository, never()).save(any(Conversation.class));
+    }
+
+    @Test
+    void shouldReuseConversationDeletedByOtherUserWithoutRestoringItForThem() {
+
+        ConversationParticipant me = participant(1L, 10L);
+        ConversationParticipant other = participant(1L, 20L);
+        other.setDeletedAt(java.time.LocalDateTime.now());
+
+        when(participantRepository.findByUserId(10L)).thenReturn(List.of(me));
+        existingConversation(1L, java.time.LocalDateTime.now(), me, other);
+
+        assertEquals(1L, service.createConversation(10L, 20L).getId());
+
+        assertNotNull(other.getDeletedAt());
+        verify(conversationRepository, never()).save(any(Conversation.class));
+    }
+
+    @Test
+    void shouldResolveOldDuplicatesToTheMostRecentConversationForBothUsers() {
+
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        ConversationParticipant oldOne = participant(1L, 10L);
+        ConversationParticipant oldTwo = participant(1L, 20L);
+        ConversationParticipant newOne = participant(2L, 10L);
+        ConversationParticipant newTwo = participant(2L, 20L);
 
         when(participantRepository.findByUserId(10L))
-                .thenReturn(List.of(participantOne));
+                .thenReturn(List.of(oldOne, newOne));
+        when(participantRepository.findByUserId(20L))
+                .thenReturn(List.of(newTwo, oldTwo));
+        existingConversation(1L, now.minusDays(1), oldOne, oldTwo);
+        existingConversation(2L, now, newOne, newTwo);
 
-        when(participantRepository.findByConversationId(1L))
-                .thenReturn(List.of(participantOne, participantTwo));
-
-        Conversation newConversation = new Conversation();
-        newConversation.setId(2L);
-
-        when(conversationRepository.save(any(Conversation.class)))
-                .thenReturn(newConversation);
-
-        Conversation result = service.createConversation(10L, 20L);
-
-        assertEquals(2L, result.getId());
-
-        verify(conversationRepository).save(any(Conversation.class));
-
-        verify(participantRepository, times(2))
-                .save(any(ConversationParticipant.class));
+        assertEquals(2L, service.createConversation(10L, 20L).getId());
+        assertEquals(2L, service.createConversation(20L, 10L).getId());
     }
 }
-

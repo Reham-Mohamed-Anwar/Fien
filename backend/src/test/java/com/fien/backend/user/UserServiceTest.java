@@ -118,7 +118,7 @@ class UserServiceTest {
 
         LoginRequest request = new LoginRequest();
 
-        request.setEmail("  TEST@EXAMPLE.COM  ");
+        request.setLogin("  test@example.com  ");
         request.setPassword("Password123");
 
         Authentication expectedAuthentication =
@@ -150,7 +150,7 @@ class UserServiceTest {
 
         LoginRequest request = new LoginRequest();
 
-        request.setEmail("test@example.com");
+        request.setLogin("test@example.com");
         request.setPassword("WrongPassword");
 
         when(authenticationManager.authenticate(
@@ -179,11 +179,11 @@ class UserServiceTest {
         user.setGovernorate("Beheira");
         user.setProfileImage(null);
 
-        when(userRepository.findByEmail("test@example.com"))
+        when(userRepository.findByPrincipal("7"))
                 .thenReturn(Optional.of(user));
 
         UserProfileResponse response =
-                userService.getCurrentUserProfile("test@example.com");
+                userService.getCurrentUserProfile("7");
 
         assertEquals("Test User", response.getUserName());
         assertEquals("test@example.com", response.getEmail());
@@ -192,7 +192,7 @@ class UserServiceTest {
         assertEquals("Beheira", response.getGovernorate());
         assertNull(response.getProfileImage());
 
-        verify(userRepository).findByEmail("test@example.com");
+        verify(userRepository).findByPrincipal("7");
     }
 
     @Test
@@ -213,12 +213,12 @@ class UserServiceTest {
         request.setGovernorate("Beheira");
         request.setProfileImage("profile.jpg");
 
-        when(userRepository.findByEmail("test@example.com"))
+        when(userRepository.findByPrincipal("7"))
                 .thenReturn(Optional.of(user));
 
         UserProfileResponse response =
                 userService.updateCurrentUserProfile(
-                        "test@example.com",
+                        "7",
                         request
                 );
 
@@ -232,21 +232,21 @@ class UserServiceTest {
         assertEquals("New Name", user.getUserName());
         assertEquals("01123456789", user.getPhoneNum());
 
-        verify(userRepository).findByEmail("test@example.com");
+        verify(userRepository).findByPrincipal("7");
     }
 
     @Test
     void getCurrentUserProfile_shouldThrowException_whenUserDoesNotExist() {
 
-        when(userRepository.findByEmail("unknown@example.com"))
+        when(userRepository.findByPrincipal("8"))
                 .thenReturn(Optional.empty());
 
         assertThrows(
                 IllegalArgumentException.class,
-                () -> userService.getCurrentUserProfile("unknown@example.com")
+                () -> userService.getCurrentUserProfile("8")
         );
 
-        verify(userRepository).findByEmail("unknown@example.com");
+        verify(userRepository).findByPrincipal("8");
     }
 
     @Test
@@ -255,18 +255,18 @@ class UserServiceTest {
         UpdateProfileRequest request = new UpdateProfileRequest();
         request.setUserName("New Name");
 
-        when(userRepository.findByEmail("unknown@example.com"))
+        when(userRepository.findByPrincipal("8"))
                 .thenReturn(Optional.empty());
 
         assertThrows(
                 IllegalArgumentException.class,
                 () -> userService.updateCurrentUserProfile(
-                        "unknown@example.com",
+                        "8",
                         request
                 )
         );
 
-        verify(userRepository).findByEmail("unknown@example.com");
+        verify(userRepository).findByPrincipal("8");
         verify(userRepository, never()).save(any(NormalUser.class));
     }
 
@@ -360,5 +360,25 @@ class UserServiceTest {
 
         verify(userRepository, never()).save(any(NormalUser.class));
         verifyNoInteractions(passwordEncoder);
+    }
+
+    @Test
+    void phoneNumbersHaveOneWrittenForm() {
+        for (String input : new String[] {
+                "01012345678", " 010 1234-5678 ", "+201012345678",
+                "00201012345678", "201012345678",
+                "\u0660\u0661\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668"}) {
+            assertEquals("01012345678", PhoneNumbers.requireValid(input));
+        }
+
+        assertEquals("+966501234567",
+                PhoneNumbers.requireValid("00966 50 123 4567"));
+        assertNull(PhoneNumbers.requireValid("  "));
+
+        for (String input : new String[] {
+                "0101234567", "0131234567", "12345", "abc", "010123456789"}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> PhoneNumbers.requireValid(input));
+        }
     }
 }

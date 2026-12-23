@@ -2,7 +2,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/network/api_client.dart';
 import '../../shared/providers/user_provider.dart';
+import '../../shared/widgets/fien_logo.dart';
+import '../../shared/widgets/governorate_field.dart';
 import 'auth_provider.dart';
 import '../chat/chat_provider.dart';
 
@@ -17,12 +20,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _formKey = GlobalKey<FormState>();
 
   final _nameController = TextEditingController();
+  final _loginController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _phoneController = TextEditingController();
   final _dobController = TextEditingController();
-  final _governorateController = TextEditingController();
 
+  DateTime? _dateOfBirth;
+  String? _governorate;
   bool _isRegister = false;
   bool _loading = false;
   bool _obscurePassword = true;
@@ -31,11 +36,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   @override
   void dispose() {
     _nameController.dispose();
+    _loginController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _phoneController.dispose();
     _dobController.dispose();
-    _governorateController.dispose();
     super.dispose();
   }
 
@@ -56,14 +61,17 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           email: _emailController.text,
           password: _passwordController.text,
           phoneNum: _phoneController.text,
-          dateOfBirth: _dobController.text,
-          governorate: _governorateController.text,
+          dateOfBirth: _dateOfBirth!.toIso8601String().split('T').first,
+          governorate: _governorate!,
         );
 
         if (!mounted) return;
 
         setState(() {
           _isRegister = false;
+          _loginController.text = _emailController.text.trim().isNotEmpty
+              ? _emailController.text.trim()
+              : _phoneController.text.trim();
           _passwordController.clear();
           _error = null;
         });
@@ -75,7 +83,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         );
       } else {
         await repository.login(
-          email: _emailController.text,
+          login: _loginController.text,
           password: _passwordController.text,
         );
 
@@ -107,7 +115,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (!mounted) return;
 
       setState(() {
-        _error = e.toString().replaceFirst('Exception: ', '');
+        _error =
+            (e is ApiException ? e.message : null) ??
+            e.toString().replaceFirst('Exception: ', '');
       });
     } finally {
       if (mounted) {
@@ -116,11 +126,72 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
   }
 
+  Future<void> _pickDateOfBirth() async {
+    final now = DateTime.now();
+    // The server accepts users from the age of 16.
+    final latest = DateTime(now.year - 16, now.month, now.day);
+
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _dateOfBirth ?? DateTime(2000),
+      firstDate: DateTime(1900),
+      lastDate: latest,
+      initialDatePickerMode: DatePickerMode.year,
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
+      helpText: 'Date of birth',
+    );
+
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      _dateOfBirth = picked;
+      _dobController.text =
+          '${picked.day.toString().padLeft(2, '0')}/'
+          '${picked.month.toString().padLeft(2, '0')}/'
+          '${picked.year}';
+    });
+  }
+
   String? _required(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'This field is required';
     }
     return null;
+  }
+
+  static const _passwordRule =
+      'At least 8 characters, with letters, numbers and symbols (like @ # !)';
+
+  // The same rule as the server. Older passwords still work for login.
+  bool _isStrongPassword(String value) =>
+      value.length >= 8 &&
+      RegExp(r'\p{L}', unicode: true).hasMatch(value) &&
+      RegExp(r'\p{Nd}', unicode: true).hasMatch(value) &&
+      RegExp(r'[^\p{L}\p{Nd}\s]', unicode: true).hasMatch(value);
+
+  String? _validateEmail(String? value) {
+    final email = (value ?? '').trim();
+
+    if (email.isEmpty) {
+      return _phoneController.text.trim().isEmpty
+          ? 'Enter an email or a phone number'
+          : null;
+    }
+    return email.contains('@') ? null : 'Enter a valid email';
+  }
+
+  // The server checks the exact format.
+  String? _validatePhone(String? value) {
+    final phone = (value ?? '').trim();
+
+    if (phone.isEmpty) {
+      return _emailController.text.trim().isEmpty
+          ? 'Enter an email or a phone number'
+          : null;
+    }
+    return RegExp(r'^[+\d\s().-]{8,20}$').hasMatch(phone)
+        ? null
+        : 'Enter a valid phone number';
   }
 
   @override
@@ -137,7 +208,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(Icons.volunteer_activism, size: 64),
+                    const Center(child: FienLogo()),
                     const SizedBox(height: 16),
                     Text(
                       _isRegister
@@ -167,23 +238,45 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       const SizedBox(height: 14),
                     ],
 
-                    TextFormField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
-                        border: OutlineInputBorder(),
+                    if (_isRegister) ...[
+                      const Text(
+                        'Enter an email, a phone number, or both. '
+                        'You can log in with either one.',
                       ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Email is required';
-                        }
-                        if (!value.contains('@')) {
-                          return 'Enter a valid email';
-                        }
-                        return null;
-                      },
-                    ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        key: const ValueKey('register-email'),
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: const InputDecoration(
+                          labelText: 'Email',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: _validateEmail,
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        key: const ValueKey('register-phone'),
+                        controller: _phoneController,
+                        keyboardType: TextInputType.phone,
+                        decoration: const InputDecoration(
+                          labelText: 'Phone number',
+                          hintText: '01012345678',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: _validatePhone,
+                      ),
+                    ] else
+                      TextFormField(
+                        key: const ValueKey('login'),
+                        controller: _loginController,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: const InputDecoration(
+                          labelText: 'Email or phone number',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: _required,
+                      ),
                     const SizedBox(height: 14),
 
                     TextFormField(
@@ -191,6 +284,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
                         labelText: 'Password',
+                        helperText: _isRegister ? _passwordRule : null,
+                        helperMaxLines: 2,
+                        errorMaxLines: 2,
                         border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
                           onPressed: () => setState(
@@ -207,8 +303,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         if (value == null || value.isEmpty) {
                           return 'Password is required';
                         }
-                        if (_isRegister && value.length < 8) {
-                          return 'Password must be at least 8 characters';
+                        if (_isRegister && !_isStrongPassword(value)) {
+                          return _passwordRule;
                         }
                         return null;
                       },
@@ -217,40 +313,25 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     if (_isRegister) ...[
                       const SizedBox(height: 14),
                       TextFormField(
-                        controller: _phoneController,
-                        keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(
-                          labelText: 'Phone number (optional)',
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      TextFormField(
+                        key: const ValueKey('date-of-birth'),
                         controller: _dobController,
+                        readOnly: true,
+                        onTap: _pickDateOfBirth,
                         decoration: const InputDecoration(
-                          labelText: 'Date of birth (yyyy-MM-dd)',
-                          hintText: '2002-05-20',
+                          labelText: 'Date of birth',
                           border: OutlineInputBorder(),
+                          suffixIcon: Icon(Icons.calendar_today_outlined),
                         ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Date of birth is required';
-                          }
-                          final date = DateTime.tryParse(value.trim());
-                          if (date == null) {
-                            return 'Use yyyy-MM-dd format';
-                          }
-                          return null;
-                        },
+                        validator: (_) => _dateOfBirth == null
+                            ? 'Choose your date of birth'
+                            : null,
                       ),
                       const SizedBox(height: 14),
-                      TextFormField(
-                        controller: _governorateController,
-                        decoration: const InputDecoration(
-                          labelText: 'Governorate',
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: _required,
+                      GovernorateField(
+                        value: _governorate,
+                        required: true,
+                        onChanged: (value) =>
+                            setState(() => _governorate = value),
                       ),
                     ],
 

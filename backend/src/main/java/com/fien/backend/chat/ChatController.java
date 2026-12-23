@@ -34,8 +34,8 @@ public class ChatController {
             throw new ForbiddenException("Authentication is required");
         }
 
-        NormalUser user = userRepository.findByEmail(
-                authentication.getName().trim().toLowerCase()
+        NormalUser user = userRepository.findByPrincipal(
+                authentication.getName()
         ).orElseThrow(() ->
                 new ForbiddenException("Authenticated user not found"));
 
@@ -149,6 +149,20 @@ public class ChatController {
         Long currentUserId = getCurrentUserId(authentication);
 
         return conversationService.getMyConversations(currentUserId);
+    }
+
+    // Get one conversation; only its participants may see it
+    @GetMapping("/conversations/{conversationId}")
+    public ConversationSummaryDTO getConversation(
+            @PathVariable Long conversationId,
+            Authentication authentication) {
+
+        Long currentUserId = getCurrentUserId(authentication);
+
+        return conversationService.getConversation(
+                conversationId,
+                currentUserId
+        );
     }
 
     // Edit only the authenticated user's own message

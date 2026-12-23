@@ -24,7 +24,8 @@ public class UserSpecification {
                     criteriaBuilder.like(
                             criteriaBuilder.lower(root.get("email")),
                             pattern
-                    )
+                    ),
+                    criteriaBuilder.like(root.get("phoneNum"), pattern)
             );
         };
     }

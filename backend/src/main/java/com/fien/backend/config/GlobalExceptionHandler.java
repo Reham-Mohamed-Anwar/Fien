@@ -20,7 +20,7 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(HttpStatus.UNAUTHORIZED)
-                .body(Map.of("message", "Invalid email or password"));
+                .body(Map.of("message", "Incorrect login details"));
     }
 
     // Duplicate email

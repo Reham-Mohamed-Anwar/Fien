@@ -1,5 +1,9 @@
 
 package com.fien.backend.post.dto;
+import com.fien.backend.category.Category;
+import com.fien.backend.location.Location;
+import com.fien.backend.post.Post;
+import com.fien.backend.user.NormalUser;
 
 import com.fien.backend.post.PostStatus;
 import com.fien.backend.post.PostType;
@@ -17,6 +21,7 @@ public class PostResponse {
 
     private Long categoryId;
     private String categoryName;
+    private boolean sensitive;
 
     private Long locationId;
     private String governorate;
@@ -42,6 +47,7 @@ public class PostResponse {
             LocalDate postDate,
             Long categoryId,
             String categoryName,
+            boolean sensitive,
             Long locationId,
             String governorate,
             String city,
@@ -61,6 +67,7 @@ public class PostResponse {
         this.postDate = postDate;
         this.categoryId = categoryId;
         this.categoryName = categoryName;
+        this.sensitive = sensitive;
         this.locationId = locationId;
         this.governorate = governorate;
         this.city = city;
@@ -74,6 +81,39 @@ public class PostResponse {
         this.updatedAt = updatedAt;
     }
 
+    /** Must be called while the post's lazy relations can still be loaded. */
+    public static PostResponse from(Post post) {
+
+        NormalUser owner = post.getOwner();
+        Category category = post.getCategory();
+        Location location = post.getLocation();
+
+        return new PostResponse(
+                post.getPostId(),
+                post.getType(),
+                post.getTitle(),
+                post.getDescription(),
+                post.getPostDate(),
+                category.getCategoryId(),
+                category.getCategoryName(),
+                category.isSensitive(),
+                location.getId(),
+                location.getGovernorate(),
+                location.getCity(),
+                location.getStreet(),
+                post.getStatus(),
+                post.getImageReference(),
+
+                // Post owner information
+                owner.getUserId(),
+                owner.getUserName(),
+                owner.getProfileImage(),
+
+                post.getCreatedAt(),
+                post.getUpdatedAt()
+        );
+    }
+
     public Long getPostId() { return postId; }
     public PostType getType() { return type; }
     public String getTitle() { return title; }
@@ -81,6 +121,7 @@ public class PostResponse {
     public LocalDate getPostDate() { return postDate; }
     public Long getCategoryId() { return categoryId; }
     public String getCategoryName() { return categoryName; }
+    public boolean isSensitive() { return sensitive; }
     public Long getLocationId() { return locationId; }
     public String getGovernorate() { return governorate; }
     public String getCity() { return city; }

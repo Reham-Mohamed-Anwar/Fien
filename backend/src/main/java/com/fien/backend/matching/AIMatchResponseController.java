@@ -33,8 +33,8 @@ public class AIMatchResponseController {
             );
         }
 
-        NormalUser user = userRepository.findByEmail(
-                authentication.getName().trim().toLowerCase()
+        NormalUser user = userRepository.findByPrincipal(
+                authentication.getName()
         ).orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.FORBIDDEN,
                 "Authenticated user not found"

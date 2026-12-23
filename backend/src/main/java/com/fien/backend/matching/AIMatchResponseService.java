@@ -1,4 +1,11 @@
 package com.fien.backend.matching;
+import com.fien.backend.notification.NotificationService;
+import com.fien.backend.notification.NotificationType;
+import com.fien.backend.post.Post;
+import com.fien.backend.post.PostStatus;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 import com.fien.backend.post.PostRepository;
 
@@ -11,15 +18,18 @@ public class AIMatchResponseService {
     private final AIMatchRepository matchRepository;
     private final AIMatchResponseRepository responseRepository;
     private final PostRepository postRepository;
+    private final NotificationService notificationService;
 
     public AIMatchResponseService(
             AIMatchRepository matchRepository,
             AIMatchResponseRepository responseRepository,
-            PostRepository postRepository) {
+            PostRepository postRepository,
+            NotificationService notificationService) {
 
         this.matchRepository = matchRepository;
         this.responseRepository = responseRepository;
         this.postRepository = postRepository;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -76,6 +86,23 @@ public class AIMatchResponseService {
             );
         }
 
+        // Locked in a fixed order, so two matches sharing a post cannot
+        // change it at the same time.
+        List<Post> posts = Stream.of(
+                        match.getLostPostId(),
+                        match.getFoundPostId())
+                .sorted()
+                .map(postRepository::findByIdForUpdate)
+                .flatMap(Optional::stream)
+                .toList();
+
+        if (posts.stream().anyMatch(
+                post -> post.getStatus() == PostStatus.COMPLETED)) {
+            throw new IllegalStateException(
+                    "One of the posts is already completed"
+            );
+        }
+
         AIMatchResponse matchResponse = new AIMatchResponse();
         matchResponse.setMatchId(matchId);
         matchResponse.setUserId(userId);
@@ -99,6 +126,20 @@ public class AIMatchResponseService {
             match.setStatus(MatchStatus.REJECTED);
         } else if (confirmedCount >= 2) {
             match.setStatus(MatchStatus.CONFIRMED);
+            posts.forEach(post -> post.setStatus(PostStatus.MATCHED));
+
+            // The other owner confirmed earlier and is waiting for the result.
+            posts.stream()
+                    .filter(post -> !post.getOwner().getUserId().equals(userId))
+                    .forEach(post -> notificationService.createNotification(
+                            post.getOwner().getUserId(),
+                            post.getPostId(),
+                            matchId,
+                            "Both of you confirmed the match for "
+                                    + post.getTitle()
+                                    + ". You can now arrange the handover.",
+                            NotificationType.GENERAL
+                    ));
         } else {
             match.setStatus(MatchStatus.NOTIFIED);
         }

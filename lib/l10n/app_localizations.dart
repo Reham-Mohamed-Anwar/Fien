@@ -479,6 +479,24 @@ abstract class AppLocalizations {
   /// **'Edited'**
   String get messageEditedLabel;
 
+  /// No description provided for @messageSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get messageSent;
+
+  /// No description provided for @messageDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivered'**
+  String get messageDelivered;
+
+  /// No description provided for @messageSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen'**
+  String get messageSeen;
+
   /// No description provided for @deletedMessageLabel.
   ///
   /// In en, this message translates to:
@@ -790,6 +808,462 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Area'**
   String get area;
+
+  /// No description provided for @postDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Post Details'**
+  String get postDetails;
+
+  /// No description provided for @postUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This post is no longer available.'**
+  String get postUnavailable;
+
+  /// No description provided for @keys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys'**
+  String get keys;
+
+  /// No description provided for @other.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get other;
+
+  /// No description provided for @sensitiveItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Sensitive Item'**
+  String get sensitiveItem;
+
+  /// No description provided for @statusMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched'**
+  String get statusMatched;
+
+  /// No description provided for @statusCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get statusCompleted;
+
+  /// No description provided for @sensitiveWarningTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Protect personal information'**
+  String get sensitiveWarningTitle;
+
+  /// No description provided for @sensitiveWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos are off. Don\'t include ID numbers, full names on documents or other personal details.'**
+  String get sensitiveWarning;
+
+  /// No description provided for @sensitivePublic.
+  ///
+  /// In en, this message translates to:
+  /// **'This post will be visible to everyone.'**
+  String get sensitivePublic;
+
+  /// No description provided for @sensitivePendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not published yet'**
+  String get sensitivePendingTitle;
+
+  /// No description provided for @sensitivePendingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit this post and save it to publish it.'**
+  String get sensitivePendingHint;
+
+  /// No description provided for @sensitiveVerifyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify the item in chat and never share ID numbers.'**
+  String get sensitiveVerifyHint;
+
+  /// No description provided for @conversationUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This conversation is no longer available.'**
+  String get conversationUnavailable;
+
+  /// No description provided for @itemImageOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Item image (Optional)'**
+  String get itemImageOptional;
+
+  /// No description provided for @photoUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable for this category'**
+  String get photoUnavailable;
+
+  /// No description provided for @editPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit post'**
+  String get editPost;
+
+  /// No description provided for @deletePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete post'**
+  String get deletePost;
+
+  /// No description provided for @deletePostTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete post?'**
+  String get deletePostTitle;
+
+  /// No description provided for @confirmDeletePost.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{title}\" will be deleted for good, with its likes and matches.'**
+  String confirmDeletePost(String title);
+
+  /// No description provided for @postDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Post deleted.'**
+  String get postDeleted;
+
+  /// No description provided for @couldNotDeletePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete the post. Check your connection and try again.'**
+  String get couldNotDeletePost;
+
+  /// No description provided for @saveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save changes'**
+  String get saveChanges;
+
+  /// No description provided for @savingChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get savingChanges;
+
+  /// No description provided for @postUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Post updated.'**
+  String get postUpdated;
+
+  /// No description provided for @postUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the changes. Check your connection and try again.'**
+  String get postUpdateFailed;
+
+  /// No description provided for @notYourPost.
+  ///
+  /// In en, this message translates to:
+  /// **'You can only edit your own posts.'**
+  String get notYourPost;
+
+  /// No description provided for @completedPostNotEditable.
+  ///
+  /// In en, this message translates to:
+  /// **'A completed post can\'t be edited.'**
+  String get completedPostNotEditable;
+
+  /// No description provided for @couldNotLoadPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the post.'**
+  String get couldNotLoadPost;
+
+  /// No description provided for @matchDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Match details'**
+  String get matchDetails;
+
+  /// No description provided for @reviewMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Review match'**
+  String get reviewMatch;
+
+  /// No description provided for @possibleMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible match'**
+  String get possibleMatch;
+
+  /// No description provided for @checkBeforeHandover.
+  ///
+  /// In en, this message translates to:
+  /// **'Check before handing over'**
+  String get checkBeforeHandover;
+
+  /// No description provided for @checkBeforeHandoverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A match isn\'t proof of ownership. Verify a detail privately in chat. The posts stay active until both of you confirm the return.'**
+  String get checkBeforeHandoverHint;
+
+  /// No description provided for @confirmMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s a match'**
+  String get confirmMatch;
+
+  /// No description provided for @rejectMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a match'**
+  String get rejectMatch;
+
+  /// No description provided for @confirmMatchQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm that both posts are about the same item? This answer can\'t be changed.'**
+  String get confirmMatchQuestion;
+
+  /// No description provided for @rejectMatchQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Close this match? This can\'t be undone. Both posts stay active.'**
+  String get rejectMatchQuestion;
+
+  /// No description provided for @matchClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This match is closed'**
+  String get matchClosed;
+
+  /// No description provided for @matchClosedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The posts are no longer matched with each other.'**
+  String get matchClosedHint;
+
+  /// No description provided for @you.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get you;
+
+  /// No description provided for @confirmedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get confirmedLabel;
+
+  /// No description provided for @awaitingConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting confirmation'**
+  String get awaitingConfirmation;
+
+  /// No description provided for @awaitingYourDecision.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting your decision'**
+  String get awaitingYourDecision;
+
+  /// No description provided for @confirmHandover.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm handover'**
+  String get confirmHandover;
+
+  /// No description provided for @confirmAfterReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm after the item is returned'**
+  String get confirmAfterReturn;
+
+  /// No description provided for @confirmAfterReturnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only continue if you\'ve already handed over the item. Your request counts as your confirmation.'**
+  String get confirmAfterReturnHint;
+
+  /// No description provided for @sendHandoverRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm and send request'**
+  String get sendHandoverRequest;
+
+  /// No description provided for @sendHandoverQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Have you already handed over the item?'**
+  String get sendHandoverQuestion;
+
+  /// No description provided for @waitingForConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for confirmation'**
+  String get waitingForConfirmation;
+
+  /// No description provided for @pendingPostsActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending · Posts stay active'**
+  String get pendingPostsActive;
+
+  /// No description provided for @handoverRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Handover request'**
+  String get handoverRequest;
+
+  /// No description provided for @didYouReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'Did you receive the item?'**
+  String get didYouReceive;
+
+  /// No description provided for @didYouReceiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm only if it\'s safely back with you. If you reject, both posts stay active.'**
+  String get didYouReceiveHint;
+
+  /// No description provided for @confirmReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm receipt'**
+  String get confirmReceipt;
+
+  /// No description provided for @rejectRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject request'**
+  String get rejectRequest;
+
+  /// No description provided for @confirmReceiptQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm that the item is back with you? Both posts will be completed and this can\'t be undone.'**
+  String get confirmReceiptQuestion;
+
+  /// No description provided for @rejectRequestQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject this request? It means you haven\'t received the item. Both posts stay active.'**
+  String get rejectRequestQuestion;
+
+  /// No description provided for @itemReturned.
+  ///
+  /// In en, this message translates to:
+  /// **'Item returned'**
+  String get itemReturned;
+
+  /// No description provided for @itemReturnedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Both of you confirmed. The Lost and Found posts are now completed and no longer appear in Browse.'**
+  String get itemReturnedHint;
+
+  /// No description provided for @requestRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Request rejected'**
+  String get requestRejected;
+
+  /// No description provided for @requestRejectedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The posts remain active. Discuss the next steps in the conversation.'**
+  String get requestRejectedHint;
+
+  /// No description provided for @handoverBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Another handover is in progress for this item.'**
+  String get handoverBusy;
+
+  /// No description provided for @openConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Open conversation'**
+  String get openConversation;
+
+  /// No description provided for @backToConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to conversation'**
+  String get backToConversation;
+
+  /// No description provided for @seeMyPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'See my posts'**
+  String get seeMyPosts;
+
+  /// No description provided for @requestHandoverConfirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Request handover confirmation'**
+  String get requestHandoverConfirmation;
+
+  /// No description provided for @matchUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated successfully.'**
+  String get matchUpdated;
+
+  /// No description provided for @actionNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re not allowed to do this.'**
+  String get actionNotAllowed;
+
+  /// No description provided for @actionOutdated.
+  ///
+  /// In en, this message translates to:
+  /// **'The status has changed. The latest status is shown now.'**
+  String get actionOutdated;
+
+  /// No description provided for @actionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Check your connection and try again.'**
+  String get actionFailed;
+
+  /// No description provided for @couldNotLoadMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the match.'**
+  String get couldNotLoadMatch;
+
+  /// No description provided for @otherConfirms.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} confirms'**
+  String otherConfirms(String name);
+
+  /// No description provided for @handoverWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Handover with {name}'**
+  String handoverWith(String name);
+
+  /// No description provided for @waitForOther.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll be notified when {name} answers.'**
+  String waitForOther(String name);
+
+  /// No description provided for @receiverWaits.
+  ///
+  /// In en, this message translates to:
+  /// **'After you get the item back, {name} sends you a confirmation request here.'**
+  String receiverWaits(String name);
 }
 
 class _AppLocalizationsDelegate

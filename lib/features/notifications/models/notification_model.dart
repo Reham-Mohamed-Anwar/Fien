@@ -12,7 +12,8 @@ enum NotificationType {
       case 'GENERAL':
         return NotificationType.general;
       default:
-        throw FormatException('Unknown notification type: $value');
+        // A newer server type must not break the whole list.
+        return NotificationType.general;
     }
   }
 
@@ -33,6 +34,7 @@ class NotificationModel {
   final int recipientUserId;
   final int? postId;
   final int? matchId;
+  final int? conversationId;
   final NotificationType type;
   final String content;
   final bool read;
@@ -43,6 +45,7 @@ class NotificationModel {
     required this.recipientUserId,
     this.postId,
     this.matchId,
+    this.conversationId,
     required this.type,
     required this.content,
     required this.read,
@@ -55,6 +58,7 @@ class NotificationModel {
       recipientUserId: (json['recipientUserId'] as num).toInt(),
       postId: (json['postId'] as num?)?.toInt(),
       matchId: (json['matchId'] as num?)?.toInt(),
+      conversationId: (json['conversationId'] as num?)?.toInt(),
       type: NotificationType.fromJson(json['type'] as String),
       content: json['content'] as String,
       read: json['read'] as bool,

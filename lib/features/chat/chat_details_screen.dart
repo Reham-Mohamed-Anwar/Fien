@@ -5,8 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../matches/match_banner.dart';
 import 'chat_provider.dart';
 import 'models/message_model.dart';
+import 'widgets/message_receipt.dart';
 
 class ChatDetailsScreen extends ConsumerStatefulWidget {
   final int conversationId;
@@ -30,6 +32,7 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
 
   bool _sending = false;
   Timer? _messagesRefreshTimer;
+  int? _lastSeenMessageId;
 
   AppLocalizations get l10n => AppLocalizations.of(context)!;
 
@@ -66,18 +69,43 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
     final userId = ref.read(currentChatUserIdProvider);
     if (userId == null) return;
 
+    // The user may leave the chat before the request finishes, and the unread
+    // badge must still be refreshed then.
+    final container = ProviderScope.containerOf(context, listen: false);
+
     try {
-      await ref
+      await container
           .read(chatRepositoryProvider)
           .updateLastSeen(widget.conversationId);
 
-      ref.invalidate(
+      container.invalidate(
         conversationMessagesProvider(widget.conversationId),
       );
-      ref.invalidate(conversationsProvider);
+      container.invalidate(conversationsProvider);
     } catch (e) {
       debugPrint('Update last seen failed: $e');
     }
+  }
+
+  // Messages that arrive while the chat is open are read immediately.
+  void _markIncomingAsSeen(List<MessageModel> messages) {
+    // Not while the app is in the background: the sender would see "seen" for
+    // a message nobody looked at. The next refresh after returning marks it.
+    if (const [
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.detached,
+    ].contains(WidgetsBinding.instance.lifecycleState)) {
+      return;
+    }
+
+    final currentUserId = ref.read(currentChatUserIdProvider);
+    final incoming = messages.where((m) => m.senderId != currentUserId);
+
+    if (incoming.isEmpty || incoming.last.id == _lastSeenMessageId) return;
+
+    _lastSeenMessageId = incoming.last.id;
+    _updateLastSeen();
   }
 
   Future<void> _sendMessage() async {
@@ -406,6 +434,10 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
                       ),
                     ),
                   ),
+                  if (isMine && !message.isDeleted) ...[
+                    const SizedBox(width: 6),
+                    MessageReceipt(message: message),
+                  ],
                 ],
               ),
             ],
@@ -420,6 +452,12 @@ class _ChatDetailsScreenState extends ConsumerState<ChatDetailsScreen> {
     final messagesAsync = ref.watch(
       conversationMessagesProvider(widget.conversationId),
     );
+
+    ref.listen(conversationMessagesProvider(widget.conversationId), (_, next) {
+      if (next.hasValue && !next.isLoading) {
+        _markIncomingAsSeen(next.requireValue);
+      }
+    });
 
     final currentUserId = ref.watch(currentChatUserIdProvider);
 final conversationsAsync = ref.watch(conversationsProvider);
@@ -471,6 +509,7 @@ final otherUserName = conversationsAsync.maybeWhen(
       ),
       body: Column(
         children: [
+          MatchBanner(otherUserId: widget.otherUserId),
           Expanded(
             child: messagesAsync.when(
               loading: () => const Center(

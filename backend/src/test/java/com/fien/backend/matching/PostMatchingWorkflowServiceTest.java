@@ -241,7 +241,7 @@ class PostMatchingWorkflowServiceTest {
 
         verify(notificationService).createNotification(
                 eq(10L),
-                eq(1L),
+                eq(2L),
                 eq(30L),
                 anyString(),
                 eq(NotificationType.AI_MATCH)
@@ -249,7 +249,7 @@ class PostMatchingWorkflowServiceTest {
 
         verify(notificationService).createNotification(
                 eq(20L),
-                eq(2L),
+                eq(1L),
                 eq(30L),
                 anyString(),
                 eq(NotificationType.AI_MATCH)

@@ -14,7 +14,10 @@ class PostModel {
   final DateTime date;
   final String? imageUrl;
   final String? localImagePath;
-  final bool isCompleted;
+  final String status;
+
+  /// IDs, official documents and similar items: no images.
+  final bool sensitive;
   final int likesCount;
 
   // Post owner information
@@ -36,12 +39,20 @@ class PostModel {
     required this.date,
     this.imageUrl,
     this.localImagePath,
-    this.isCompleted = false,
+    this.status = 'PUBLISHED',
+    this.sensitive = false,
     this.likesCount = 0,
     this.ownerId,
     this.ownerName,
     this.ownerProfileImage,
   });
+
+  /// The item was returned; both sides confirmed the handover.
+  bool get isCompleted => status == 'COMPLETED';
+
+  /// Both sides confirmed the match, but the item is not returned yet.
+  bool get isPending => status == 'PENDING';
+  bool get isMatched => status == 'MATCHED';
 
   factory PostModel.fromJson(Map<String, dynamic> json) {
     return PostModel(
@@ -59,7 +70,8 @@ class PostModel {
       area: json['street'] as String? ?? '',
       date: DateTime.parse(json['postDate'] as String),
       imageUrl: json['imageReference'] as String?,
-      isCompleted: (json['status'] as String?) == 'MATCHED',
+      status: json['status'] as String? ?? 'PUBLISHED',
+      sensitive: json['sensitive'] as bool? ?? false,
       likesCount: (json['likesCount'] as num?)?.toInt() ?? 0,
 
       // Parse post owner information

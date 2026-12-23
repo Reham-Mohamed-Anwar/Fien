@@ -21,6 +21,9 @@ public class Notification {
     @Column(name = "matchid")
     private Long matchId;
 
+    @Column(name = "conversationid")
+    private Long conversationId;
+
     @Convert(converter = NotificationTypeConverter.class)
     @Column(name = "type")
     private NotificationType type;
@@ -49,6 +52,11 @@ public class Notification {
 
     public Long getMatchId() { return matchId; }
     public void setMatchId(Long matchId) { this.matchId = matchId; }
+
+    public Long getConversationId() { return conversationId; }
+    public void setConversationId(Long conversationId) {
+        this.conversationId = conversationId;
+    }
 
     public NotificationType getType() { return type; }
     public void setType(NotificationType type) { this.type = type; }

@@ -23,6 +23,11 @@ class ChatRepository {
         .toList();
   }
 
+  Future<ConversationModel> getConversation(int conversationId) async =>
+      ConversationModel.fromJson(
+        await _api.get('/api/chat/conversations/$conversationId'),
+      );
+
   Future<List<MessageModel>> getMessages(int conversationId) async {
     final result = await _api.getList(
       '/api/chat/conversations/$conversationId/messages',

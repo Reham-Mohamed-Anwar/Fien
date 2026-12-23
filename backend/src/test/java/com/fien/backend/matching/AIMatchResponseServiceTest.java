@@ -1,4 +1,5 @@
 package com.fien.backend.matching;
+import com.fien.backend.notification.NotificationService;
 
 import com.fien.backend.post.Post;
 import com.fien.backend.post.PostRepository;
@@ -30,7 +31,8 @@ class AIMatchResponseServiceTest {
         service = new AIMatchResponseService(
                 matchRepository,
                 responseRepository,
-                postRepository
+                postRepository,
+                mock(NotificationService.class)
         );
 
         match = new AIMatch();

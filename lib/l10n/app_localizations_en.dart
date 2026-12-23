@@ -221,6 +221,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messageEditedLabel => 'Edited';
 
   @override
+  String get messageSent => 'Sent';
+
+  @override
+  String get messageDelivered => 'Delivered';
+
+  @override
+  String get messageSeen => 'Seen';
+
+  @override
   String get deletedMessageLabel => 'This message was deleted';
 
   @override
@@ -381,4 +390,260 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get area => 'Area';
+
+  @override
+  String get postDetails => 'Post Details';
+
+  @override
+  String get postUnavailable => 'This post is no longer available.';
+
+  @override
+  String get keys => 'Keys';
+
+  @override
+  String get other => 'Other';
+
+  @override
+  String get sensitiveItem => 'Sensitive Item';
+
+  @override
+  String get statusMatched => 'Matched';
+
+  @override
+  String get statusCompleted => 'Completed';
+
+  @override
+  String get sensitiveWarningTitle => 'Protect personal information';
+
+  @override
+  String get sensitiveWarning =>
+      'Photos are off. Don\'t include ID numbers, full names on documents or other personal details.';
+
+  @override
+  String get sensitivePublic => 'This post will be visible to everyone.';
+
+  @override
+  String get sensitivePendingTitle => 'Not published yet';
+
+  @override
+  String get sensitivePendingHint =>
+      'Edit this post and save it to publish it.';
+
+  @override
+  String get sensitiveVerifyHint =>
+      'Verify the item in chat and never share ID numbers.';
+
+  @override
+  String get conversationUnavailable =>
+      'This conversation is no longer available.';
+
+  @override
+  String get itemImageOptional => 'Item image (Optional)';
+
+  @override
+  String get photoUnavailable => 'Unavailable for this category';
+
+  @override
+  String get editPost => 'Edit post';
+
+  @override
+  String get deletePost => 'Delete post';
+
+  @override
+  String get deletePostTitle => 'Delete post?';
+
+  @override
+  String confirmDeletePost(String title) {
+    return '\"$title\" will be deleted for good, with its likes and matches.';
+  }
+
+  @override
+  String get postDeleted => 'Post deleted.';
+
+  @override
+  String get couldNotDeletePost =>
+      'Couldn\'t delete the post. Check your connection and try again.';
+
+  @override
+  String get saveChanges => 'Save changes';
+
+  @override
+  String get savingChanges => 'Saving…';
+
+  @override
+  String get postUpdated => 'Post updated.';
+
+  @override
+  String get postUpdateFailed =>
+      'Couldn\'t save the changes. Check your connection and try again.';
+
+  @override
+  String get notYourPost => 'You can only edit your own posts.';
+
+  @override
+  String get completedPostNotEditable => 'A completed post can\'t be edited.';
+
+  @override
+  String get couldNotLoadPost => 'Couldn\'t load the post.';
+
+  @override
+  String get matchDetails => 'Match details';
+
+  @override
+  String get reviewMatch => 'Review match';
+
+  @override
+  String get possibleMatch => 'Possible match';
+
+  @override
+  String get checkBeforeHandover => 'Check before handing over';
+
+  @override
+  String get checkBeforeHandoverHint =>
+      'A match isn\'t proof of ownership. Verify a detail privately in chat. The posts stay active until both of you confirm the return.';
+
+  @override
+  String get confirmMatch => 'It\'s a match';
+
+  @override
+  String get rejectMatch => 'Not a match';
+
+  @override
+  String get confirmMatchQuestion =>
+      'Confirm that both posts are about the same item? This answer can\'t be changed.';
+
+  @override
+  String get rejectMatchQuestion =>
+      'Close this match? This can\'t be undone. Both posts stay active.';
+
+  @override
+  String get matchClosed => 'This match is closed';
+
+  @override
+  String get matchClosedHint =>
+      'The posts are no longer matched with each other.';
+
+  @override
+  String get you => 'You';
+
+  @override
+  String get confirmedLabel => 'Confirmed';
+
+  @override
+  String get awaitingConfirmation => 'Awaiting confirmation';
+
+  @override
+  String get awaitingYourDecision => 'Awaiting your decision';
+
+  @override
+  String get confirmHandover => 'Confirm handover';
+
+  @override
+  String get confirmAfterReturn => 'Confirm after the item is returned';
+
+  @override
+  String get confirmAfterReturnHint =>
+      'Only continue if you\'ve already handed over the item. Your request counts as your confirmation.';
+
+  @override
+  String get sendHandoverRequest => 'Confirm and send request';
+
+  @override
+  String get sendHandoverQuestion => 'Have you already handed over the item?';
+
+  @override
+  String get waitingForConfirmation => 'Waiting for confirmation';
+
+  @override
+  String get pendingPostsActive => 'Pending · Posts stay active';
+
+  @override
+  String get handoverRequest => 'Handover request';
+
+  @override
+  String get didYouReceive => 'Did you receive the item?';
+
+  @override
+  String get didYouReceiveHint =>
+      'Confirm only if it\'s safely back with you. If you reject, both posts stay active.';
+
+  @override
+  String get confirmReceipt => 'Confirm receipt';
+
+  @override
+  String get rejectRequest => 'Reject request';
+
+  @override
+  String get confirmReceiptQuestion =>
+      'Confirm that the item is back with you? Both posts will be completed and this can\'t be undone.';
+
+  @override
+  String get rejectRequestQuestion =>
+      'Reject this request? It means you haven\'t received the item. Both posts stay active.';
+
+  @override
+  String get itemReturned => 'Item returned';
+
+  @override
+  String get itemReturnedHint =>
+      'Both of you confirmed. The Lost and Found posts are now completed and no longer appear in Browse.';
+
+  @override
+  String get requestRejected => 'Request rejected';
+
+  @override
+  String get requestRejectedHint =>
+      'The posts remain active. Discuss the next steps in the conversation.';
+
+  @override
+  String get handoverBusy => 'Another handover is in progress for this item.';
+
+  @override
+  String get openConversation => 'Open conversation';
+
+  @override
+  String get backToConversation => 'Back to conversation';
+
+  @override
+  String get seeMyPosts => 'See my posts';
+
+  @override
+  String get requestHandoverConfirmation => 'Request handover confirmation';
+
+  @override
+  String get matchUpdated => 'Updated successfully.';
+
+  @override
+  String get actionNotAllowed => 'You\'re not allowed to do this.';
+
+  @override
+  String get actionOutdated =>
+      'The status has changed. The latest status is shown now.';
+
+  @override
+  String get actionFailed =>
+      'Something went wrong. Check your connection and try again.';
+
+  @override
+  String get couldNotLoadMatch => 'Couldn\'t load the match.';
+
+  @override
+  String otherConfirms(String name) {
+    return '$name confirms';
+  }
+
+  @override
+  String handoverWith(String name) {
+    return 'Handover with $name';
+  }
+
+  @override
+  String waitForOther(String name) {
+    return 'You\'ll be notified when $name answers.';
+  }
+
+  @override
+  String receiverWaits(String name) {
+    return 'After you get the item back, $name sends you a confirmation request here.';
+  }
 }

@@ -19,9 +19,14 @@ import java.util.List;
 public class PostController {
 
     private final PostService postService;
+    private final PostDeletionService postDeletionService;
 
-    public PostController(PostService postService) {
+    public PostController(
+            PostService postService,
+            PostDeletionService postDeletionService) {
+
         this.postService = postService;
+        this.postDeletionService = postDeletionService;
     }
 
     // Create a new Lost or Found post
@@ -61,6 +66,17 @@ public class PostController {
         return ResponseEntity.ok(posts);
     }
 
+    // Get a single post for the details screen
+    @GetMapping("/{postId}")
+    public ResponseEntity<PostResponse> getPost(
+            @PathVariable Long postId,
+            Authentication authentication) {
+
+        return ResponseEntity.ok(
+                postService.getPost(postId, authentication.getName())
+        );
+    }
+
     // Update an existing post
     @PutMapping("/{postId}")
     public ResponseEntity<PostResponse> updatePost(
@@ -83,7 +99,7 @@ public class PostController {
             @PathVariable Long postId,
             Authentication authentication) {
 
-        postService.deletePost(
+        postDeletionService.deletePost(
                 postId,
                 authentication.getName()
         );

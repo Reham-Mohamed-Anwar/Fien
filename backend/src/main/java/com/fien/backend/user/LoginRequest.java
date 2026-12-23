@@ -1,13 +1,15 @@
 package com.fien.backend.user;
 
-import jakarta.validation.constraints.Email;
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import jakarta.validation.constraints.NotBlank;
 
 public class LoginRequest {
 
-    @NotBlank(message = "Email is required")
-    @Email(message = "Please provide a valid email")
-    private String email;
+    // An email or a phone number. Older app versions send it as "email".
+    @NotBlank(message = "Email or phone number is required")
+    @JsonAlias("email")
+    private String login;
 
     @NotBlank(message = "Password is required")
     private String password;
@@ -15,12 +17,12 @@ public class LoginRequest {
     public LoginRequest() {
     }
 
-    public String getEmail() {
-        return email;
+    public String getLogin() {
+        return login;
     }
 
-    public void setEmail(String email) {
-        this.email = email;
+    public void setLogin(String login) {
+        this.login = login;
     }
 
     public String getPassword() {

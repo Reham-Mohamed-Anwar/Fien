@@ -36,7 +36,7 @@ class NotificationControllerTest {
     private final RequestPostProcessor authenticatedUser = request -> {
         request.setUserPrincipal(
                 new UsernamePasswordAuthenticationToken(
-                        "user@example.com",
+                        "10",
                         "password",
                         List.of()
                 )
@@ -46,7 +46,7 @@ class NotificationControllerTest {
 
     @BeforeEach
     void setUp() {
-        when(userRepository.findByEmail("user@example.com"))
+        when(userRepository.findByPrincipal("10"))
                 .thenReturn(Optional.of(user));
 
         when(user.getUserId()).thenReturn(10L);

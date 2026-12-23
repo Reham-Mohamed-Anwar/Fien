@@ -22,7 +22,8 @@ final chatRepositoryProvider = Provider<ChatRepository>((ref) {
   return ChatRepository(ref.watch(chatApiClientProvider));
 });
 
-// Conversations list - auto refresh every 5 seconds.
+// Conversations list - one shared poll for the list and the unread badge.
+// Riverpod pauses it while no visible widget is listening.
 final conversationsProvider = FutureProvider<List<ConversationModel>>((
   ref,
 ) async {
@@ -32,7 +33,7 @@ final conversationsProvider = FutureProvider<List<ConversationModel>>((
 
   final repository = ref.watch(chatRepositoryProvider);
 
-  final refreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+  final refreshTimer = Timer.periodic(const Duration(seconds: 10), (_) {
     ref.invalidateSelf();
   });
 
@@ -40,6 +41,16 @@ final conversationsProvider = FutureProvider<List<ConversationModel>>((
 
   return repository.getConversations();
 });
+
+// Unread messages across all visible conversations, taken from the list above
+// so the badge needs no request of its own. Widgets select this directly: a
+// separate provider would be refreshed while another screen is building.
+int countUnreadMessages(AsyncValue<List<ConversationModel>> conversations) {
+  return (conversations.value ?? const []).fold(
+    0,
+    (sum, conversation) => sum + conversation.unreadCount,
+  );
+}
 
 // Hidden conversations
 final hiddenConversationsProvider = FutureProvider<List<ConversationModel>>((
@@ -53,6 +64,21 @@ final hiddenConversationsProvider = FutureProvider<List<ConversationModel>>((
 
   return repository.getHiddenConversations();
 });
+
+// One conversation, or null when it was deleted or belongs to other users.
+final conversationProvider = FutureProvider.autoDispose
+    .family<ConversationModel?, int>((ref, conversationId) async {
+      if (ref.watch(currentChatUserIdProvider) == null) return null;
+
+      try {
+        return await ref
+            .watch(chatRepositoryProvider)
+            .getConversation(conversationId);
+      } on ApiException catch (e) {
+        if (const [400, 403, 404].contains(e.statusCode)) return null;
+        rethrow;
+      }
+    });
 
 // Messages for a conversation
 final conversationMessagesProvider =

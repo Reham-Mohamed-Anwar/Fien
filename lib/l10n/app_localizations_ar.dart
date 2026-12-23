@@ -220,6 +220,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get messageEditedLabel => 'تم التعديل';
 
   @override
+  String get messageSent => 'أُرسلت';
+
+  @override
+  String get messageDelivered => 'وصلت';
+
+  @override
+  String get messageSeen => 'شوهدت';
+
+  @override
   String get deletedMessageLabel => 'تم حذف هذه الرسالة';
 
   @override
@@ -368,14 +377,265 @@ class AppLocalizationsAr extends AppLocalizations {
   String get createFoundPost => 'وجدت شيئاً';
 
   @override
-  String get title => 'Item title';
+  String get title => 'اسم الغرض';
 
   @override
-  String get description => 'Item description';
+  String get description => 'وصف الغرض';
 
   @override
-  String get requiredField => 'This field is required';
+  String get requiredField => 'هذا الحقل مطلوب';
 
   @override
   String get area => 'المنطقة';
+
+  @override
+  String get postDetails => 'تفاصيل المنشور';
+
+  @override
+  String get postUnavailable => 'هذا المنشور لم يعد متاحاً.';
+
+  @override
+  String get keys => 'المفاتيح';
+
+  @override
+  String get other => 'أخرى';
+
+  @override
+  String get sensitiveItem => 'غرض حساس';
+
+  @override
+  String get statusMatched => 'تم التطابق';
+
+  @override
+  String get statusCompleted => 'مكتمل';
+
+  @override
+  String get sensitiveWarningTitle => 'احمِ المعلومات الشخصية';
+
+  @override
+  String get sensitiveWarning =>
+      'الصور غير متاحة. لا تكتب أرقام الهوية أو الأسماء الكاملة الموجودة في المستندات أو أي بيانات شخصية.';
+
+  @override
+  String get sensitivePublic => 'سيظهر هذا المنشور للجميع.';
+
+  @override
+  String get sensitivePendingTitle => 'لم يُنشر بعد';
+
+  @override
+  String get sensitivePendingHint => 'عدّل هذا المنشور واحفظه لنشره.';
+
+  @override
+  String get sensitiveVerifyHint =>
+      'تحقق من الغرض في المحادثة ولا تشارك أرقام الهوية.';
+
+  @override
+  String get conversationUnavailable => 'هذه المحادثة لم تعد متاحة.';
+
+  @override
+  String get itemImageOptional => 'صورة الغرض (اختياري)';
+
+  @override
+  String get photoUnavailable => 'غير متاحة لهذا التصنيف';
+
+  @override
+  String get editPost => 'تعديل المنشور';
+
+  @override
+  String get deletePost => 'حذف المنشور';
+
+  @override
+  String get deletePostTitle => 'حذف المنشور؟';
+
+  @override
+  String confirmDeletePost(String title) {
+    return 'سيُحذف \"$title\" نهائيًا مع الإعجابات والمطابقات الخاصة به.';
+  }
+
+  @override
+  String get postDeleted => 'تم حذف المنشور.';
+
+  @override
+  String get couldNotDeletePost =>
+      'تعذر حذف المنشور. تحقق من الاتصال وحاول مرة أخرى.';
+
+  @override
+  String get saveChanges => 'حفظ التغييرات';
+
+  @override
+  String get savingChanges => 'جارٍ الحفظ…';
+
+  @override
+  String get postUpdated => 'تم تحديث المنشور.';
+
+  @override
+  String get postUpdateFailed =>
+      'تعذر حفظ التغييرات. تحقق من الاتصال وحاول مرة أخرى.';
+
+  @override
+  String get notYourPost => 'يمكنك تعديل منشوراتك فقط.';
+
+  @override
+  String get completedPostNotEditable => 'لا يمكن تعديل منشور مكتمل.';
+
+  @override
+  String get couldNotLoadPost => 'تعذر تحميل المنشور.';
+
+  @override
+  String get matchDetails => 'تفاصيل التطابق';
+
+  @override
+  String get reviewMatch => 'مراجعة التطابق';
+
+  @override
+  String get possibleMatch => 'تطابق محتمل';
+
+  @override
+  String get checkBeforeHandover => 'تحقق قبل التسليم';
+
+  @override
+  String get checkBeforeHandoverHint =>
+      'التطابق ليس دليلاً على الملكية. تحقق من إحدى التفاصيل في المحادثة. تظل المنشورات نشطة حتى يؤكد الطرفان التسليم.';
+
+  @override
+  String get confirmMatch => 'نعم، متطابقان';
+
+  @override
+  String get rejectMatch => 'غير متطابقين';
+
+  @override
+  String get confirmMatchQuestion =>
+      'هل تؤكد أن المنشورين عن نفس الغرض؟ لا يمكن تغيير هذه الإجابة.';
+
+  @override
+  String get rejectMatchQuestion =>
+      'هل تريد إغلاق هذا التطابق؟ لا يمكن التراجع. سيظل المنشوران نشطين.';
+
+  @override
+  String get matchClosed => 'هذا التطابق مغلق';
+
+  @override
+  String get matchClosedHint => 'لم يعد المنشوران مرتبطين ببعضهما.';
+
+  @override
+  String get you => 'أنت';
+
+  @override
+  String get confirmedLabel => 'تم التأكيد';
+
+  @override
+  String get awaitingConfirmation => 'في انتظار التأكيد';
+
+  @override
+  String get awaitingYourDecision => 'في انتظار قرارك';
+
+  @override
+  String get confirmHandover => 'تأكيد التسليم';
+
+  @override
+  String get confirmAfterReturn => 'أكّد بعد إرجاع الغرض';
+
+  @override
+  String get confirmAfterReturnHint =>
+      'تابع فقط إذا كنت قد سلّمت الغرض بالفعل. يُعد طلبك تأكيداً منك.';
+
+  @override
+  String get sendHandoverRequest => 'تأكيد وإرسال الطلب';
+
+  @override
+  String get sendHandoverQuestion => 'هل سلّمت الغرض بالفعل؟';
+
+  @override
+  String get waitingForConfirmation => 'في انتظار التأكيد';
+
+  @override
+  String get pendingPostsActive => 'قيد الانتظار · تظل المنشورات نشطة';
+
+  @override
+  String get handoverRequest => 'طلب تأكيد التسليم';
+
+  @override
+  String get didYouReceive => 'هل استلمت الغرض؟';
+
+  @override
+  String get didYouReceiveHint =>
+      'أكّد فقط إذا عاد إليك الغرض بأمان. إذا رفضت، سيظل المنشوران نشطين.';
+
+  @override
+  String get confirmReceipt => 'تأكيد الاستلام';
+
+  @override
+  String get rejectRequest => 'رفض الطلب';
+
+  @override
+  String get confirmReceiptQuestion =>
+      'هل تؤكد أن الغرض عاد إليك؟ سيكتمل المنشوران ولا يمكن التراجع.';
+
+  @override
+  String get rejectRequestQuestion =>
+      'هل تريد رفض الطلب؟ يعني ذلك أنك لم تستلم الغرض. سيظل المنشوران نشطين.';
+
+  @override
+  String get itemReturned => 'تم إرجاع الغرض';
+
+  @override
+  String get itemReturnedHint =>
+      'أكّد الطرفان التسليم. اكتمل المنشوران ولن يظهرا في التصفح.';
+
+  @override
+  String get requestRejected => 'تم رفض الطلب';
+
+  @override
+  String get requestRejectedHint =>
+      'يظل المنشوران نشطين. ناقشا الخطوات التالية في المحادثة.';
+
+  @override
+  String get handoverBusy => 'يوجد طلب تسليم آخر جارٍ لهذا الغرض.';
+
+  @override
+  String get openConversation => 'فتح المحادثة';
+
+  @override
+  String get backToConversation => 'العودة إلى المحادثة';
+
+  @override
+  String get seeMyPosts => 'عرض منشوراتي';
+
+  @override
+  String get requestHandoverConfirmation => 'طلب تأكيد التسليم';
+
+  @override
+  String get matchUpdated => 'تم التحديث بنجاح.';
+
+  @override
+  String get actionNotAllowed => 'غير مسموح لك بهذا الإجراء.';
+
+  @override
+  String get actionOutdated => 'تغيرت الحالة. يتم الآن عرض أحدث حالة.';
+
+  @override
+  String get actionFailed => 'حدث خطأ. تحقق من الاتصال وحاول مرة أخرى.';
+
+  @override
+  String get couldNotLoadMatch => 'تعذر تحميل التطابق.';
+
+  @override
+  String otherConfirms(String name) {
+    return 'يؤكد $name';
+  }
+
+  @override
+  String handoverWith(String name) {
+    return 'التسليم مع $name';
+  }
+
+  @override
+  String waitForOther(String name) {
+    return 'سنخطرك عندما يرد $name.';
+  }
+
+  @override
+  String receiverWaits(String name) {
+    return 'بعد استلام الغرض، سيرسل لك $name طلب تأكيد هنا.';
+  }
 }

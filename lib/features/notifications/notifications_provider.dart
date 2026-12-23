@@ -36,11 +36,10 @@ final notificationsProvider =
   return repository.getNotifications(userId);
 });
 
-final unreadNotificationsCountProvider = Provider<int>((ref) {
-  final notifications = ref.watch(notificationsProvider);
-
-  return notifications.maybeWhen(
-    data: (items) => items.where((item) => !item.read).length,
-    orElse: () => 0,
-  );
-});
+// Selected directly by widgets: a separate provider would be refreshed while
+// another screen is building, which Flutter does not allow.
+int countUnreadNotifications(
+  AsyncValue<List<NotificationModel>> notifications,
+) {
+  return (notifications.value ?? const []).where((item) => !item.read).length;
+}

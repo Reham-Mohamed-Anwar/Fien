@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/app_localizations.dart';
+import 'category_labels.dart';
 import 'posts_provider.dart';
 import 'posts_screen.dart';
 
@@ -98,7 +99,10 @@ class MyPostsScreen extends ConsumerWidget {
 
                 return PostCard(
                   post: post,
-                  categoryLabel: post.category,
+                  categoryLabel: categoryLabel(
+                    AppLocalizations.of(context)!,
+                    post.category,
+                  ),
                   l10n: AppLocalizations.of(context)!,
                 );
               },

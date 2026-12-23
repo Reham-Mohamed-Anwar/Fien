@@ -4,6 +4,7 @@ package com.fien.backend.user;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.Locale;
+import java.util.Objects;
 
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -34,14 +35,20 @@ public class UserService {
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
 
-        String email = request.getEmail()
-                .trim()
-                .toLowerCase(Locale.ROOT);
+        String email = normalizeEmail(request.getEmail());
+        String phoneNum = PhoneNumbers.requireValid(request.getPhoneNum());
 
-        if (userRepository.existsByEmail(email)) {
+        if (email == null && phoneNum == null) {
+            throw new IllegalArgumentException(
+                    "An email or a phone number is required");
+        }
+
+        if (email != null && userRepository.existsByEmail(email)) {
             throw new IllegalArgumentException(
                     "Email is already registered");
         }
+
+        requireUnusedPhone(phoneNum);
 
         // Parse and validate date of birth
         LocalDate dateOfBirth =
@@ -73,12 +80,12 @@ public class UserService {
 
         user.setPasswordHash(hashedPassword);
 
-        user.setPhoneNum(request.getPhoneNum());
+        user.setPhoneNum(phoneNum);
         user.setGovernorate(request.getGovernorate());
         user.setDateOfBirth(dateOfBirth);
 
         // Account is active without email verification for now
-        user.setEmailVerified(true);
+        user.setEmailVerified(email != null);
         user.setAccountStatus("ACTIVE");
 
         NormalUser savedUser = userRepository.save(user);
@@ -89,26 +96,43 @@ public class UserService {
         );
     }
 
-    // Login User
-    public Authentication login(LoginRequest request) {
+    private String normalizeEmail(String email) {
+        return email == null || email.isBlank()
+                ? null
+                : email.trim().toLowerCase(Locale.ROOT);
+    }
 
-        String email = request.getEmail()
-                .trim()
-                .toLowerCase(Locale.ROOT);
+    // A phone number is a login, so new accounts cannot share one.
+    private void requireUnusedPhone(String phoneNum) {
+        if (phoneNum != null && userRepository.existsByPhoneNum(phoneNum)) {
+            throw new IllegalArgumentException(
+                    "Phone number is already registered");
+        }
+    }
+
+    // Login User with an email or a phone number
+    public Authentication login(LoginRequest request) {
 
         return authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
-                        email,
+                        request.getLogin().trim(),
                         request.getPassword()
                 )
         );
     }
 
+    // Admin sessions are named after the admin's email.
+    @Transactional(readOnly = true)
+    public String getSessionEmail(String principal) {
+        var user = userRepository.findByPrincipal(principal);
+        return user.isPresent() ? user.get().getEmail() : principal;
+    }
+
     // Get Current User Profile
     @Transactional(readOnly = true)
-    public UserProfileResponse getCurrentUserProfile(String email) {
+    public UserProfileResponse getCurrentUserProfile(String principal) {
 
-        NormalUser user = userRepository.findByEmail(email)
+        NormalUser user = userRepository.findByPrincipal(principal)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "User not found"
                 ));
@@ -128,16 +152,16 @@ public class UserService {
     // Update Current User Profile
     @Transactional
     public UserProfileResponse updateCurrentUserProfile(
-            String email,
+            String principal,
             UpdateProfileRequest request) {
 
-        NormalUser user = userRepository.findByEmail(email)
+        NormalUser user = userRepository.findByPrincipal(principal)
                 .orElseThrow(() -> new IllegalArgumentException(
                         "User not found"
                 ));
 
         user.setUserName(request.getUserName().trim());
-        user.setPhoneNum(request.getPhoneNum());
+        updatePhone(user, request.getPhoneNum());
         user.setGovernorate(request.getGovernorate());
         user.setProfileImage(request.getProfileImage());
 
@@ -161,6 +185,26 @@ public class UserService {
                 user.getProfileImage(),
                 user.getCreatedAt()
         );
+    }
+
+    private void updatePhone(NormalUser user, String input) {
+
+        String phoneNum = PhoneNumbers.normalize(input);
+
+        // Numbers saved before these rules stay valid while unchanged.
+        if (Objects.equals(phoneNum,
+                PhoneNumbers.normalize(user.getPhoneNum()))) {
+            return;
+        }
+
+        if (phoneNum == null && user.getEmail() == null) {
+            throw new IllegalArgumentException(
+                    "A phone number is required when there is no email");
+        }
+
+        PhoneNumbers.requireValid(phoneNum);
+        requireUnusedPhone(phoneNum);
+        user.setPhoneNum(phoneNum);
     }
 
     // Get Another User's Public Profile

@@ -60,26 +60,66 @@ Future<void> _logout() async {
     required int value,
     required IconData icon,
   }) {
+    final theme = Theme.of(context);
+
     return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 28),
-            const SizedBox(height: 12),
-            Text(
-              value.toString(),
-              style: Theme.of(context).textTheme.headlineMedium,
+            Icon(icon, size: 26, color: theme.colorScheme.primary),
+            const SizedBox(height: 10),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value.toString(),
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
             const SizedBox(height: 4),
-            Text(
-              title,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+            Text(title, style: theme.textTheme.bodyMedium),
           ],
         ),
       ),
+    );
+  }
+
+  /// Rows of equal-width cards whose height follows their content, so longer
+  /// labels, narrow phones and larger system fonts always fit.
+  Widget _statGrid(List<Widget> cards) {
+    const spacing = 12.0;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = (constraints.maxWidth / 220).floor().clamp(2, 4);
+
+        return Column(
+          children: [
+            for (var start = 0; start < cards.length; start += columns) ...[
+              if (start > 0) const SizedBox(height: spacing),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = start; i < start + columns; i++) ...[
+                      if (i > start) const SizedBox(width: spacing),
+                      Expanded(
+                        child: i < cards.length
+                            ? cards[i]
+                            : const SizedBox.shrink(),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 
@@ -97,7 +137,8 @@ Future<void> _logout() async {
     return RefreshIndicator(
       onRefresh: _refresh,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
           Text(
             'Welcome to F!en Admin',
@@ -109,12 +150,8 @@ Future<void> _logout() async {
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           _sectionTitle('Users Overview'),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: 1.5,
-            children: [
+          _statGrid(
+            [
               _statCard(
                 title: 'Total Users',
                 value: _number(data, 'totalUsers'),
@@ -123,12 +160,8 @@ Future<void> _logout() async {
             ],
           ),
           _sectionTitle('Posts Overview'),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: 1.5,
-            children: [
+          _statGrid(
+            [
               _statCard(
                 title: 'Lost Posts',
                 value: _number(data, 'totalLostPosts'),
@@ -162,12 +195,8 @@ Future<void> _logout() async {
             ],
           ),
           _sectionTitle('AI Matching Statistics'),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: 1.5,
-            children: [
+          _statGrid(
+            [
               _statCard(
                 title: 'Total AI Matches',
                 value: _number(data, 'totalAIMatches'),

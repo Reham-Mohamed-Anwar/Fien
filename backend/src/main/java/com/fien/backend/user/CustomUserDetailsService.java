@@ -1,7 +1,9 @@
 
 package com.fien.backend.user;
 
+import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -19,12 +21,10 @@ public class CustomUserDetailsService implements UserDetailsService {
     }
 
     @Override
-    public UserDetails loadUserByUsername(String email)
+    public UserDetails loadUserByUsername(String login)
             throws UsernameNotFoundException {
 
-        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
-
-        NormalUser normalUser = userRepository.findByEmail(normalizedEmail)
+        NormalUser normalUser = findByLogin(login)
                 .orElseThrow(() -> new UsernameNotFoundException(
                         "User not found"
                 ));
@@ -33,10 +33,26 @@ public class CustomUserDetailsService implements UserDetailsService {
         boolean accountEnabled =
                 "ACTIVE".equals(normalUser.getAccountStatus());
 
-        return User.withUsername(normalUser.getEmail())
+        return User.withUsername(normalUser.getUserId().toString())
                 .password(normalUser.getPasswordHash())
                 .roles("USER")
                 .disabled(!accountEnabled)
                 .build();
+    }
+
+    private Optional<NormalUser> findByLogin(String login) {
+
+        if (login.contains("@")) {
+            return userRepository.findByEmail(
+                    login.trim().toLowerCase(Locale.ROOT));
+        }
+
+        // Older accounts may share a number; those sign in with their email.
+        List<NormalUser> users = userRepository.findAllByPhoneNum(
+                PhoneNumbers.normalize(login));
+
+        return users.size() == 1
+                ? Optional.of(users.get(0))
+                : Optional.empty();
     }
 }
